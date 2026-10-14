@@ -225,6 +225,8 @@
         <summary class="cursor-pointer px-4 py-3 text-[13px] font-medium select-none" style="color:var(--gold)">📖 Mode d'emploi & dépannage IA</summary>
         <div class="px-4 pb-4 text-[12px] leading-relaxed space-y-2.5" style="color:var(--muted)">
           <p><strong style="color:var(--cream)">Ajouter une bouteille :</strong> photographiez l'étiquette — le nom, le type, la contenance et le profil de dégustation se remplissent en général tout seuls — ou saisissez tout à la main. Relisez toujours avant d'enregistrer : l'IA se trompe parfois.</p>
+          <p><strong style="color:var(--cream)">Bouteille déjà dans la cave :</strong> si vous ajoutez une bouteille qui existe déjà (même nom, même contenance, même millésime), l'appli vous le signale et propose d'ajouter les exemplaires au stock existant plutôt que de créer une deuxième fiche. Vous pouvez toujours choisir de créer une entrée distincte (ex. un autre millésime).</p>
+          <p><strong style="color:var(--cream)">Bouteilles terminées :</strong> une bouteille dont le stock tombe à 0 disparaît de la liste pour ne pas l'encombrer. Le bouton "👁️ Afficher les terminées" la fait réapparaître (grisée) ; le "+" la remet en stock. Après avoir retiré la dernière bouteille, un bouton "Annuler" apparaît quelques secondes en cas de mauvais clic.</p>
           <p><strong style="color:var(--cream)">Retirer une bouteille sortie :</strong> l'icône appareil photo dans l'en-tête ouvre un mode dédié — photographiez la bouteille servie, l'IA la retrouve dans votre cave et propose de la retirer d'un geste, sans avoir à la chercher dans la liste.</p>
           <p><strong style="color:var(--cream)">Bière & sans alcool :</strong> la catégorie Bière a son propre profil de dégustation (dont l'amertume). Une bière — ou un vin — sans alcool garde sa catégorie d'origine grâce à la case dédiée, et se filtre séparément avec "Sans alcool uniquement".</p>
           <p><strong style="color:var(--cream)">Filtrer par contenance ou type précis :</strong> le bouton "🔍 Filtres" ouvre un panneau à cases multiples — cochez par exemple 33cl et 25cl ensemble, ou Brune et Stout ensemble (uniquement les valeurs présentes dans la catégorie affichée). Une case "Non renseigné(e)" apparaît si certaines bouteilles n'ont pas encore ce champ rempli, pour choisir de les inclure ou non. Changer de catégorie réinitialise ces cases, puisque les valeurs disponibles changent.</p>
@@ -309,6 +311,17 @@
       <div id="quickRemoveResult" class="mt-4"></div>
 
       <button type="button" onclick="closeQuickRemoveModal()" class="mt-5 w-full text-center text-[13px] py-2" style="color:var(--muted)">Fermer</button>
+    </div>
+  </div>
+
+  <!-- Modal Doublon : la bouteille ajoutée existe peut-être déjà -->
+  <div id="duplicateModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden" style="z-index:60" onclick="if(event.target===this) closeDuplicateModal()">
+    <div id="duplicateModalContent" class="rounded-2xl w-full max-w-md p-6 shadow-2xl relative overflow-y-auto" style="background:var(--bg-900);border:1px solid var(--line);max-height:90vh;max-height:90dvh">
+      <h2 class="font-serif-display text-[20px] mb-1" style="color:var(--gold)">Déjà dans votre cave ?</h2>
+      <p id="duplicateIntro" class="text-[12.5px] mb-4 leading-relaxed" style="color:var(--muted)"></p>
+      <div id="duplicateCandidates" class="flex flex-col gap-3"></div>
+      <button type="button" onclick="createAsDistinct()" class="w-full mt-4 font-medium px-4 py-2.5 rounded-xl text-[13.5px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">Non, c'est une autre bouteille — créer une nouvelle fiche</button>
+      <button type="button" onclick="closeDuplicateModal()" class="mt-3 w-full text-center text-[13px] py-2" style="color:var(--muted)">Retour au formulaire</button>
     </div>
   </div>
 
@@ -524,6 +537,7 @@
   let bottles = [];
   let activeCategory = 'Tous';
   let onlyAlcoholFree = false; // filtre transversal, indépendant de la catégorie : une bière (ou un vin) peut être sans alcool sans perdre son type propre
+  let showFinished = false; // les bouteilles à stock terminé sont masquées par défaut ; ce bouton les fait réapparaître (grisées)
   // Filtres à choix multiples (panneau "🔍 Filtres") : Set vide = pas de filtre
   // sur cette facette. '' dans le Set représente explicitement "non
   // renseigné", pour pouvoir l'inclure ou l'exclure volontairement plutôt que
@@ -535,9 +549,19 @@
   let modalSession = 0; // voir openModal() : protège contre une analyse IA en fond qui se termine après un changement de formulaire
   let quickRemoveSession = 0; // même principe pour la fenêtre d'identification par photo
 
+  // Une bouteille est "terminée" quand son stock est à 0 ou que son statut
+  // le dit explicitement (statut posé à la main avec du stock restant).
+  function isFinished(b){
+    return (b.qty || 0) <= 0 || b.status === 'Terminé';
+  }
+
   // ====================================================================
   // Synchronisation Google Drive — partagée entre deux comptes Google
   // ====================================================================
+  // Note sur le mail Google "OAuth agentic" (déploiement des serveurs MCP
+  // Workspace) : cette appli n'est PAS un agent IA et n'appelle que l'API REST
+  // Drive classique. Elle n'est donc pas concernée : le client OAuth ne doit
+  // PAS être marqué "agentic" dans la console Google Cloud.
   const GOOGLE_CLIENT_ID = '713933478392-t48hq2ob74lfaf6ch9kacfm7pmc5glst.apps.googleusercontent.com';
   const GOOGLE_API_KEY = 'AIzaSyBooeTjckxK9i0xvv5gQSL4sRVa5PFr2wo';
   const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
@@ -872,19 +896,36 @@
     return null;
   }
 
-  function showToast(msg, type){
+  // Message flottant. Un 3e paramètre optionnel { label, fn } ajoute un bouton
+  // d'action (ex. "Annuler") : dans ce cas le message reste plus longtemps et
+  // devient cliquable ; sans action il reste purement informatif.
+  function showToast(msg, type, action){
     let t = document.getElementById('toast');
     if (!t){ t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
     t.textContent = msg;
     t.style.position = 'fixed'; t.style.left = '50%'; t.style.bottom = '24px'; t.style.transform = 'translateX(-50%)';
     t.style.padding = '10px 18px'; t.style.borderRadius = '999px'; t.style.fontSize = '13px'; t.style.fontWeight = '500';
     t.style.zIndex = '200'; t.style.transition = 'opacity .3s'; t.style.boxShadow = '0 10px 30px rgba(0,0,0,.4)';
-    t.style.pointerEvents = 'none'; // purement informatif : ne doit jamais intercepter un clic destiné à un élément en dessous
+    t.style.maxWidth = '92vw';
+    t.style.pointerEvents = action ? 'auto' : 'none'; // sans action : purement informatif, ne doit jamais intercepter un clic destiné à un élément en dessous
     t.style.background = type === 'error' ? '#9f2d3f' : '#3f6b52';
     t.style.color = '#f2ece2';
     t.style.opacity = '1';
+    if (action){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = action.label;
+      btn.style.cssText = 'margin-left:12px;font-weight:700;text-decoration:underline;color:#f2ece2;background:transparent;border:0;cursor:pointer';
+      btn.onclick = () => {
+        clearTimeout(t._timer);
+        t.style.opacity = '0';
+        t.style.pointerEvents = 'none';
+        action.fn();
+      };
+      t.appendChild(btn);
+    }
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.style.opacity = '0'; }, 1900);
+    t._timer = setTimeout(() => { t.style.opacity = '0'; t.style.pointerEvents = 'none'; }, action ? 5000 : 1900);
   }
 
   async function boot(){
@@ -1388,14 +1429,16 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     }
   }
 
-async function markBottleUsedFromSuggestion(id, btnEl){
-  const b = bottles.find(x => x.id === id);
-  if (!b){ if (btnEl){ btnEl.disabled = true; btnEl.textContent = '—'; } return; }
-  if ((b.qty || 0) <= 0){ showToast('Déjà à 0 en stock', 'error'); return; }
+  // Retire 1 bouteille du stock depuis une carte de suggestion, avec demande
+  // de confirmation pour éviter un clic malheureux.
+  async function markBottleUsedFromSuggestion(id, btnEl){
+    const b = bottles.find(x => x.id === id);
+    if (!b){ if (btnEl){ btnEl.disabled = true; btnEl.textContent = '—'; } return; }
+    if ((b.qty || 0) <= 0){ showToast('Déjà à 0 en stock', 'error'); return; }
 
-  if (!confirm(`Confirmez-vous le retrait d'une bouteille de " ${b.name} " de votre cave ?`)) return;
+    if (!confirm(`Confirmez-vous le retrait d'une bouteille de « ${b.name} » de votre cave ?`)) return;
 
-  if (btnEl){ btnEl.disabled = true; btnEl.textContent = '…'; }
+    if (btnEl){ btnEl.disabled = true; btnEl.textContent = '…'; }
     await adjustQty(id, -1);
     showToast(`« ${b.name} » servie — stock mis à jour`);
     if (btnEl){
@@ -1422,6 +1465,8 @@ async function markBottleUsedFromSuggestion(id, btnEl){
       return `<button onclick="setCategory('${key}')" class="px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition" style="${style}">${label}</button>`;
     }).join('');
 
+    const finishedTotal = visibleBottles().filter(isFinished).length;
+
     const extraFilters = document.getElementById('extraFilters');
     if (extraFilters){
       const afStyle = onlyAlcoholFree
@@ -1431,9 +1476,17 @@ async function markBottleUsedFromSuggestion(id, btnEl){
       const filterBtnStyle = panelActiveCount
         ? 'background:var(--gold);color:var(--bg-950);border:1px solid var(--gold)'
         : 'background:var(--bg-900);color:var(--muted);border:1px solid var(--line)';
+      const finishedStyle = showFinished
+        ? 'background:var(--gold);color:var(--bg-950);border:1px solid var(--gold)'
+        : 'background:var(--bg-900);color:var(--muted);border:1px solid var(--line)';
+      // Le bouton n'apparaît que s'il y a quelque chose à montrer (ou à re-masquer).
+      const finishedBtn = (finishedTotal > 0 || showFinished)
+        ? `<button onclick="toggleShowFinished()" class="px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition" style="${finishedStyle}">${showFinished ? '🙈 Masquer les terminées' : `👁️ Afficher les terminées (${finishedTotal})`}</button>`
+        : '';
       extraFilters.innerHTML = `
         <button onclick="toggleAlcoholFreeFilter()" class="px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition" style="${afStyle}">🚫 Sans alcool uniquement</button>
         <button onclick="toggleFilterPanel()" class="px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition" style="${filterBtnStyle}">🔍 Filtres${panelActiveCount ? ' (' + panelActiveCount + ')' : ''}</button>
+        ${finishedBtn}
       `;
     }
     renderFilterPanel();
@@ -1458,7 +1511,8 @@ async function markBottleUsedFromSuggestion(id, btnEl){
       return;
     }
 
-    const filtered = visibleBottles().filter(b => {
+    // Filtres "de recherche" (catégorie, sans alcool, contenance, type, texte)…
+    const matchingFilters = visibleBottles().filter(b => {
       const mCat = activeCategory === 'Tous' || b.category === activeCategory;
       const mAlcoolFree = !onlyAlcoholFree || b.sansAlcool;
       const mVolume = volumeFilters.size === 0 || volumeFilters.has(b.volume || '');
@@ -1467,12 +1521,23 @@ async function markBottleUsedFromSuggestion(id, btnEl){
       const mSearch = !search || hay.includes(search);
       return mCat && mAlcoolFree && mVolume && mSubtype && mSearch;
     });
+    // …puis masquage des terminées par défaut. On garde le décompte de celles
+    // qui sont masquées pour pouvoir l'expliquer plutôt que d'afficher un
+    // "rien ne correspond" trompeur quand elles sont les seules à correspondre.
+    const filtered = showFinished ? matchingFilters : matchingFilters.filter(b => !isFinished(b));
+    const hiddenFinishedCount = matchingFilters.length - filtered.length;
 
     if (filtered.length === 0){
       list.innerHTML = '';
-      empty.innerHTML = `<p class="text-4xl mb-2">🔍</p>
-        <p class="mb-3" style="color:var(--muted)">Rien ne correspond à cette recherche.</p>
-        <button onclick="clearFilters()" class="text-[13px] px-4 py-2 rounded-full" style="border:1px solid var(--line);color:var(--gold)">Afficher toute la cave</button>`;
+      if (hiddenFinishedCount > 0){
+        empty.innerHTML = `<p class="text-4xl mb-2">🫗</p>
+          <p class="mb-3" style="color:var(--muted)">Aucune bouteille en stock ne correspond — mais ${hiddenFinishedCount} terminée${hiddenFinishedCount > 1 ? 's y correspondent' : ' y correspond'}.</p>
+          <button onclick="toggleShowFinished()" class="text-[13px] px-4 py-2 rounded-full" style="border:1px solid var(--line);color:var(--gold)">👁️ Afficher les terminées</button>`;
+      } else {
+        empty.innerHTML = `<p class="text-4xl mb-2">🔍</p>
+          <p class="mb-3" style="color:var(--muted)">Rien ne correspond à cette recherche.</p>
+          <button onclick="clearFilters()" class="text-[13px] px-4 py-2 rounded-full" style="border:1px solid var(--line);color:var(--gold)">Afficher toute la cave</button>`;
+      }
       empty.classList.remove('hidden');
       return;
     }
@@ -1483,9 +1548,10 @@ async function markBottleUsedFromSuggestion(id, btnEl){
       let statusStyle = 'background:rgba(63,107,82,.18);color:#7fbf9c';
       if (b.status === 'Bientôt fini') statusStyle = 'background:rgba(201,161,90,.18);color:#c9a15a';
       if (b.status === 'Terminé') statusStyle = 'background:rgba(159,45,63,.18);color:#e08a97';
+      const dim = isFinished(b) ? ';opacity:.55' : ''; // visible seulement quand on a demandé à voir les terminées
 
       return `
-        <div class="flex items-center gap-3.5 rounded-xl px-4 py-3.5 transition-colors" style="background:var(--bg-900);border-left:4px solid ${cat.color}">
+        <div class="flex items-center gap-3.5 rounded-xl px-4 py-3.5 transition-colors" style="background:var(--bg-900);border-left:4px solid ${cat.color}${dim}">
           <div class="shrink-0 w-12 h-12 rounded-lg overflow-hidden flex items-center justify-center text-xl" style="background:var(--bg-950);border:1px solid var(--line)">
             ${b.image ? `<img src="${esc(b.image)}" class="w-full h-full object-cover" alt="">` : cat.emoji}
           </div>
@@ -1507,9 +1573,9 @@ async function markBottleUsedFromSuggestion(id, btnEl){
           </div>
           <div class="flex flex-col items-end gap-2 shrink-0">
             <div class="flex items-center gap-0.5 rounded-lg" style="background:var(--bg-950);border:1px solid var(--line)">
-              <button onclick="adjustQty(${b.id},-1)" aria-label="Retirer une bouteille" class="w-7 h-7 flex items-center justify-center" style="color:var(--muted)">−</button>
+              <button onclick="stepQty(${b.id},-1)" aria-label="Retirer une bouteille" class="w-7 h-7 flex items-center justify-center" style="color:var(--muted)">−</button>
               <span class="text-[13px] font-semibold w-5 text-center" style="color:var(--cream)">${b.qty}</span>
-              <button onclick="adjustQty(${b.id},1)" aria-label="Ajouter une bouteille" class="w-7 h-7 flex items-center justify-center" style="color:var(--muted)">+</button>
+              <button onclick="stepQty(${b.id},1)" aria-label="Ajouter une bouteille" class="w-7 h-7 flex items-center justify-center" style="color:var(--muted)">+</button>
             </div>
             <div class="flex gap-1">
               <button onclick="editBottle(${b.id})" aria-label="Modifier" class="p-1.5 rounded-lg" style="color:var(--muted);background:var(--bg-950);border:1px solid var(--line)">
@@ -1537,6 +1603,8 @@ async function markBottleUsedFromSuggestion(id, btnEl){
   }
 
   function toggleAlcoholFreeFilter(){ onlyAlcoholFree = !onlyAlcoholFree; renderApp(); }
+
+  function toggleShowFinished(){ showFinished = !showFinished; renderApp(); }
 
   function toggleFilterPanel(){ filterPanelOpen = !filterPanelOpen; renderApp(); }
 
@@ -1612,19 +1680,39 @@ async function markBottleUsedFromSuggestion(id, btnEl){
     document.getElementById('searchInput').value = '';
     activeCategory = 'Tous';
     onlyAlcoholFree = false;
+    showFinished = true; // "toute la cave" inclut aussi les bouteilles terminées
     volumeFilters.clear();
     subtypeFilters.clear();
     renderApp();
   }
 
-  async function adjustQty(id, delta){
+  // restoreStatus : utilisé par l'annulation d'un retrait pour remettre le statut
+  // d'avant (ex. "Bientôt fini") plutôt que de toujours repasser à "En stock".
+  async function adjustQty(id, delta, restoreStatus){
     const b = bottles.find(i => i.id === id);
     if (!b) return;
     b.qty = Math.max(0, (b.qty || 0) + delta);
     if (b.qty === 0) b.status = 'Terminé';
-    else if (b.status === 'Terminé') b.status = 'En stock';
+    else if (b.status === 'Terminé') b.status = (restoreStatus && restoreStatus !== 'Terminé') ? restoreStatus : 'En stock';
     b.updatedAt = Date.now();
     await saveData();
+  }
+
+  // Boutons − / + de la liste. Quand le dernier exemplaire est retiré, la
+  // bouteille disparaît de la liste (terminées masquées par défaut) : on le dit
+  // clairement et on propose d'annuler, au cas où ce serait un clic malheureux.
+  async function stepQty(id, delta){
+    const b = bottles.find(i => i.id === id);
+    if (!b) return;
+    const wasInStock = !isFinished(b);
+    const prevStatus = b.status;
+    await adjustQty(id, delta);
+    if (delta < 0 && wasInStock && isFinished(b) && !showFinished){
+      showToast(`« ${b.name} » terminée — masquée de la liste`, null, {
+        label: 'Annuler',
+        fn: () => adjustQty(id, 1, prevStatus)
+      });
+    }
   }
 
   async function deleteBottle(id){
@@ -1879,6 +1967,121 @@ async function markBottleUsedFromSuggestion(id, btnEl){
     showToast(updated > 0 ? `${updated} fiche(s) complétée(s)` : 'Aucune mise à jour');
   }
 
+  // ==========================================================================
+  // Détection de doublons à l'ajout
+  // ==========================================================================
+  // Quand on ajoute une NOUVELLE bouteille (pas lors d'une modification), on
+  // cherche dans la cave une fiche qui lui correspond déjà — y compris une
+  // fiche "terminée", cas typique d'un réachat — afin de proposer d'ajouter
+  // les exemplaires au stock existant plutôt que de créer deux fiches.
+  //
+  // Deux bouteilles ne sont pas "la même" si leur contenance diffère (33cl
+  // et 75cl sont deux formats) ou si leurs millésimes connus diffèrent (le
+  // millésime est dans le champ détail) : ces cas sont écartés d'office.
+  // Quand le doute subsiste, l'utilisateur garde toujours la main : un bouton
+  // permet de créer quand même une fiche distincte.
+  let pendingNewBottle = null;
+
+  function squashName(s){
+    return normalize(s).replace(/[^a-z0-9]/g, ''); // "Château-Margaux" et "chateau margaux" donnent la même clé
+  }
+
+  function extractYears(text){
+    return String(text || '').match(/\b(?:19|20)\d{2}\b/g) || [];
+  }
+
+  function findDuplicateCandidates(data){
+    const key = squashName(data.name);
+    if (!key) return [];
+    const newYears = extractYears(data.detail);
+    const found = [];
+    visibleBottles().forEach(b => {
+      if (b.id === data.id) return;
+      const bk = squashName(b.name);
+      if (!bk) return;
+      let score = 0;
+      if (bk === key) score = 2; // même nom, à la ponctuation/accents près
+      else if (Math.min(bk.length, key.length) >= 8 && (bk.includes(key) || key.includes(bk))) score = 1; // l'un contient l'autre (ex. avec/sans la cuvée)
+      if (!score) return;
+      if (data.volume && b.volume && parseFloat(data.volume) !== parseFloat(b.volume)) return; // autre format
+      const oldYears = extractYears(b.detail);
+      if (newYears.length && oldYears.length && !newYears.some(y => oldYears.includes(y))) return; // autre millésime
+      found.push({ b, score });
+    });
+    found.sort((x, y) => y.score - x.score || (y.b.qty || 0) - (x.b.qty || 0));
+    return found.slice(0, 3).map(x => x.b);
+  }
+
+  function openDuplicateModal(candidates, data){
+    pendingNewBottle = data;
+    const addQty = Math.max(1, data.qty || 1);
+    document.getElementById('duplicateIntro').textContent = candidates.length > 1
+      ? "Plusieurs fiches ressemblent à la bouteille que vous ajoutez. Choisissez celle à laquelle ajouter le stock."
+      : "Cette bouteille semble déjà figurer dans votre cave. L'ajouter au stock existant évite un doublon.";
+    document.getElementById('duplicateCandidates').innerHTML = candidates.map(b => {
+      const cat = CAT_BY_KEY[b.category];
+      const color = cat ? cat.color : '#a89a8d';
+      const stockLabel = isFinished(b) ? 'terminée (×0) — elle repasserait en stock' : `${b.qty} en stock`;
+      return `<div class="rounded-xl p-3" style="background:var(--bg-950);border:1px solid var(--gold)">
+        <div class="flex items-center gap-2.5 min-w-0 mb-2.5">
+          <span class="shrink-0">${cat ? cat.emoji : '🍾'}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-[14px] font-medium truncate" style="color:var(--cream)">${b.subtype ? `<span class="text-[9.5px] font-bold tracking-wide px-1 py-0.5 rounded mr-1" style="background:${color}2e;color:${color}">${esc(b.subtype.toUpperCase())}</span>` : ''}${esc(b.name)}</p>
+            <p class="text-[11.5px] truncate" style="color:var(--muted)">${esc(b.detail || (cat ? cat.label : ''))} — ${stockLabel}</p>
+          </div>
+        </div>
+        <button type="button" onclick="mergeIntoExisting(${b.id})" class="w-full font-medium px-3 py-2 rounded-lg text-[13px]" style="background:var(--wine);color:var(--cream)">✅ Ajouter ${addQty} à cette fiche (×${b.qty} → ×${(b.qty || 0) + addQty})</button>
+      </div>`;
+    }).join('');
+    document.getElementById('duplicateModal').classList.remove('hidden');
+    document.getElementById('duplicateModalContent').scrollTop = 0;
+  }
+
+  function closeDuplicateModal(){
+    document.getElementById('duplicateModal').classList.add('hidden');
+    pendingNewBottle = null; // retour au formulaire : rien n'a été enregistré
+  }
+
+  // Ajoute les exemplaires à la fiche existante. Les champs vides de la fiche
+  // existante sont complétés avec ceux du formulaire (photo, prix…), sans
+  // jamais écraser ce qui est déjà renseigné.
+  async function mergeIntoExisting(id){
+    const data = pendingNewBottle;
+    const b = bottles.find(x => x.id === id);
+    if (!data || !b){ closeDuplicateModal(); return; }
+    const addQty = Math.max(1, data.qty || 1);
+    b.qty = (b.qty || 0) + addQty;
+    if (b.status === 'Terminé') b.status = 'En stock';
+    ['image', 'detail', 'price', 'degree', 'volume', 'subtype', 'notes'].forEach(k => {
+      if (!b[k] && data[k]) b[k] = data[k];
+    });
+    if (data.scores){
+      const scores = b.scores || {};
+      let scoresChanged = false;
+      Object.keys(data.scores).forEach(k => {
+        if (scores[k] === undefined || scores[k] === null || scores[k] === ''){ scores[k] = data.scores[k]; scoresChanged = true; }
+      });
+      if (scoresChanged) b.scores = scores;
+    }
+    b.updatedAt = Date.now();
+    pendingNewBottle = null;
+    document.getElementById('duplicateModal').classList.add('hidden');
+    await saveData();
+    closeModal();
+    showToast(`« ${b.name} » : ${addQty} ajoutée${addQty > 1 ? 's' : ''} — ×${b.qty} en stock`);
+  }
+
+  async function createAsDistinct(){
+    const data = pendingNewBottle;
+    document.getElementById('duplicateModal').classList.add('hidden');
+    pendingNewBottle = null;
+    if (!data) return;
+    bottles.unshift(data);
+    await saveData();
+    closeModal();
+    showToast('Bouteille enregistrée');
+  }
+
   async function handleFormSubmit(e){
     e.preventDefault();
     const submitBtn = document.getElementById('submitFormBtn');
@@ -1903,6 +2106,14 @@ async function markBottleUsedFromSuggestion(id, btnEl){
       updatedAt: Date.now()
     };
     if (!data.category){ showToast('Choisissez une catégorie', 'error'); return; }
+
+    // Ajout d'une NOUVELLE bouteille : avant de créer une fiche, on vérifie
+    // qu'elle n'existe pas déjà. Si c'est le cas, on s'arrête ici (le bouton
+    // reste actif) et la fenêtre de doublon prend le relais.
+    if (!id){
+      const dups = findDuplicateCandidates(data);
+      if (dups.length){ openDuplicateModal(dups, data); return; }
+    }
 
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span class="loader" style="width:12px;height:12px;display:inline-block;vertical-align:-1px;margin-right:6px"></span> Enregistrement…';
@@ -1957,20 +2168,21 @@ async function markBottleUsedFromSuggestion(id, btnEl){
   // Trois causes distinctes expliquaient la plupart des échecs observés :
   //
   //  1) Modèles obsolètes : Google retire ou renomme ses modèles Gemini tous
-  //     les 1-2 mois (ça a été le cas de gemini-1.5-*, gemini-2.0-*, et
-  //     gemini-2.5-pro est retiré à son tour le 16/10/2026). Une liste de
-  //     noms figée en dur finit toujours par pointer vers un modèle qui
-  //     n'existe plus, avec une erreur 404 systématique. On interroge donc
-  //     désormais l'API Gemini elle-même (GET /v1beta/models) pour obtenir
-  //     les modèles réellement disponibles pour CETTE clé, et on choisit
-  //     automatiquement les meilleurs candidats "flash" — la liste ci-dessous
-  //     ne sert plus que de secours si cet appel échoue (hors-ligne, etc.).
+  //     les 1-2 mois (gemini-1.5-*, gemini-2.0-*, puis 2.5-*, et tout récemment
+  //     gemini-3.7-flash, redirigé automatiquement vers gemini-3.8-flash). Une
+  //     liste de noms figée en dur finit toujours par pointer vers un modèle
+  //     qui n'existe plus. On interroge donc désormais l'API Gemini elle-même
+  //     (GET /v1beta/models) pour obtenir les modèles réellement disponibles
+  //     pour CETTE clé, et on choisit automatiquement les meilleurs candidats
+  //     "flash" — la liste ci-dessous ne sert plus que de secours si cet appel
+  //     échoue (hors-ligne, etc.).
   //  2) Latence de réflexion : les modèles Gemini 3.x "réfléchissent"
   //     (thinking) avant de répondre, ce qui peut prendre largement plus de
   //     20 secondes par défaut — au-delà du délai d'attente de l'appli, ce
   //     qui ressemblait à une panne alors que la requête était simplement
   //     encore en cours. Pour une tâche d'extraction simple comme la nôtre,
-  //     on demande maintenant explicitement un niveau de réflexion minimal.
+  //     on demande maintenant explicitement un niveau de réflexion minimal
+  //     (et si un modèle refuse ce réglage, on réessaie sans lui).
   //  3) Erreurs mal triées : une clé invalide (401/403) ou une requête
   //     refusée (400) échoueront toujours de la même façon, retenter ne sert
   //     à rien ; un modèle introuvable (404) doit faire passer au suivant
@@ -1979,15 +2191,15 @@ async function markBottleUsedFromSuggestion(id, btnEl){
   //     comme transitoire, ce qui gaspillait le temps disponible à retenter
   //     des erreurs qui ne pouvaient de toute façon pas réussir.
   //
-  //  4) NOUVEAU — Quota journalier épuisé : le palier gratuit de Google
-  //     s'applique au niveau du PROJET Google Cloud (pas par clé, pas par
-  //     modèle isolément dans bien des cas). Une fois ce quota atteint,
-  //     changer de modèle Gemini ne suffit plus. On bascule alors sur un
-  //     second fournisseur IA indépendant (OpenRouter, dont les modèles
-  //     "Experiment" a un débit journalier bien plus généreux) pour que
-  //     l'analyse continue de fonctionner même quand Gemini est à sec.
-  const GEMINI_FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-  const GEMINI_MODEL_CACHE_KEY = 'gemini_model_candidates_cache_v1';
+  //  4) Quota journalier épuisé : le palier gratuit de Google s'applique au
+  //     niveau du PROJET Google Cloud (pas par clé, pas par modèle isolément
+  //     dans bien des cas). Une fois ce quota atteint, changer de modèle
+  //     Gemini ne suffit plus. On bascule alors sur un second fournisseur IA
+  //     indépendant (OpenRouter, dont les modèles "Experiment" a un débit
+  //     journalier bien plus généreux) pour que l'analyse continue de
+  //     fonctionner même quand Gemini est à sec.
+  const GEMINI_FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash'];
+  const GEMINI_MODEL_CACHE_KEY = 'gemini_model_candidates_cache_v2'; // v2 : invalide d'office les listes mises en cache avant la dépréciation de gemini-3.7-flash
   const GEMINI_MODEL_CACHE_TTL = 24 * 60 * 60 * 1000; // 24h : la gamme de modèles ne change pas d'une minute à l'autre
 
   class NonRetryableAIError extends Error {}   // clé invalide, requête refusée, contenu bloqué… retenter ne changera rien
@@ -2061,23 +2273,25 @@ async function markBottleUsedFromSuggestion(id, btnEl){
   // AbortController (plutôt qu'un timeout global qui grignoterait le budget
   // des autres modèles si celui-ci traîne). Classe chaque échec correctement
   // pour que l'appelant sache s'il doit retenter, passer au suivant, ou abandonner.
-  async function callOneGeminiModel(model, parts, apiKey, timeoutMs){
+  // withThinking=false : nouvel essai sans réglage de réflexion, déclenché si un
+  // modèle plus récent (ex. gemini-3.8-flash) rejette ce paramètre — sans quoi
+  // l'erreur 400 serait traitée comme définitive et couperait Gemini d'un coup.
+  async function callOneGeminiModel(model, parts, apiKey, timeoutMs, withThinking = true){
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     try {
+      const generationConfig = {
+        response_mime_type: 'application/json',
+        maxOutputTokens: 2048,
+        temperature: 0.2 // bas plutôt que le défaut (~1.0) : on veut une lecture fidèle de l'étiquette, pas une réponse "créative" — réduit le risque d'invention
+      };
+      if (withThinking) generationConfig.thinkingConfig = thinkingConfigFor(model);
+
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, // en-tête plutôt qu'en URL, cf. commentaire plus haut
         signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            response_mime_type: 'application/json',
-            maxOutputTokens: 2048,
-            temperature: 0.2, // bas plutôt que le défaut (~1.0) : on veut une lecture fidèle de l'étiquette, pas une réponse "créative" — réduit le risque d'invention
-            thinkingConfig: thinkingConfigFor(model)
-          }
-        })
+        body: JSON.stringify({ contents: [{ parts }], generationConfig })
       });
 
       let data;
@@ -2089,7 +2303,13 @@ async function markBottleUsedFromSuggestion(id, btnEl){
         const message = (data.error && data.error.message) || `Erreur HTTP ${response.status}`;
         if (code === 404) throw new ModelUnavailableError(message, 'http404');
         if (code === 401 || code === 403) throw new NonRetryableAIError('Clé IA invalide ou refusée : ' + message);
-        if (code === 400) throw new NonRetryableAIError(message);
+        if (code === 400){
+          if (withThinking && /thinking/i.test(message)){
+            clearTimeout(timeoutId);
+            return await callOneGeminiModel(model, parts, apiKey, timeoutMs, false);
+          }
+          throw new NonRetryableAIError(message);
+        }
         throw new Error(message); // 429 / 503 / autres : potentiellement transitoire, on retentera
       }
 
@@ -2262,139 +2482,139 @@ async function markBottleUsedFromSuggestion(id, btnEl){
     return '';
   }
 
-async function callOneOpenRouterModel(model, promptText, imageDataUrl, apiKey, timeoutMs){
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const content = imageDataUrl
-      ? [{ type: 'text', text: promptText }, { type: 'image_url', image_url: { url: imageDataUrl } }]
-      : promptText;
+  async function callOneOpenRouterModel(model, promptText, imageDataUrl, apiKey, timeoutMs){
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const content = imageDataUrl
+        ? [{ type: 'text', text: promptText }, { type: 'image_url', image_url: { url: imageDataUrl } }]
+        : promptText;
 
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + apiKey,
-        'HTTP-Referer': location.origin || 'https://ma-cave.local',
-        'X-Title': 'Ma Cave'
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        messages: [
-          // Un message système dédié, en plus de la consigne déjà présente dans
-          // le prompt utilisateur : certains modèles gratuits suivent mieux une
-          // règle de format posée ainsi qu'une instruction noyée dans le prompt.
-          { role: 'system', content: "Tu réponds UNIQUEMENT avec un objet JSON valide et complet, sans aucun texte avant ni après, sans balises de code ```. Si le contenu risque d'être trop long, raccourcis-le mais termine TOUJOURS l'objet JSON par son accolade fermante." },
-          { role: 'user', content }
-        ],
-        max_tokens: 2200,
-        temperature: 0.2 // idem Gemini : priorité à la fidélité plutôt qu'à la créativité, pour limiter les inventions chez les modèles gratuits, souvent moins bien calibrés
-      })
-    });
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + apiKey,
+          'HTTP-Referer': location.origin || 'https://ma-cave.local',
+          'X-Title': 'Ma Cave'
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model,
+          messages: [
+            // Un message système dédié, en plus de la consigne déjà présente dans
+            // le prompt utilisateur : certains modèles gratuits suivent mieux une
+            // règle de format posée ainsi qu'une instruction noyée dans le prompt.
+            { role: 'system', content: "Tu réponds UNIQUEMENT avec un objet JSON valide et complet, sans aucun texte avant ni après, sans balises de code ```. Si le contenu risque d'être trop long, raccourcis-le mais termine TOUJOURS l'objet JSON par son accolade fermante." },
+            { role: 'user', content }
+          ],
+          max_tokens: 2200,
+          temperature: 0.2 // idem Gemini : priorité à la fidélité plutôt qu'à la créativité, pour limiter les inventions chez les modèles gratuits, souvent moins bien calibrés
+        })
+      });
 
-    let data;
-    try { data = await response.json(); }
-    catch(e){ throw new Error(`Réponse invalide du serveur IA (secours, modèle ${model})`); }
+      let data;
+      try { data = await response.json(); }
+      catch(e){ throw new Error(`Réponse invalide du serveur IA (secours, modèle ${model})`); }
 
-    if (!response.ok || data.error){
-      const code = (data.error && data.error.code) || response.status;
-      const message = (data.error && (data.error.message || data.error)) || `Erreur HTTP ${response.status}`;
-      // 402 = crédit insuffisant / modèle payant sélectionné par erreur : inutile de
-      // retenter le même modèle, mais on peut essayer un AUTRE modèle gratuit.
-      if (code === 402) throw new ModelUnavailableError(`Modèle payant ou crédit épuisé (${model}) : ${message}`, 'http402');
-      if (code === 404){
-        // Restriction de compte (pas de problème de modèle précis) : si le
-        // workspace OpenRouter exige la "Zero Data Retention", tous les
-        // modèles gratuits sont exclus d'un coup (ils ne sont quasiment
-        // jamais certifiés ZDR). Inutile d'essayer les autres candidats,
-        // ils échoueront identiquement — on arrête tout de suite avec un
-        // message actionnable plutôt que de recycler la liste pour rien.
-        if (/guardrail|zero data retention|\bzdr\b/i.test(message)){
-          throw new NonRetryableAIError(
-            "Votre workspace OpenRouter exige la confidentialité \"Zero Data Retention\", que les modèles gratuits ne proposent presque jamais : cela exclut tout le secours IA. Désactivez cette exigence (au moins pour les modèles gratuits) sur https://openrouter.ai/workspaces/default/guardrails, puis réessayez."
-          );
-        }
-        throw new ModelUnavailableError(`${model} : ${message}`, 'http404');
-      }
-      if (code === 401 || code === 403) throw new NonRetryableAIError('Clé IA de secours invalide ou refusée : ' + message);
-      if (code === 400) throw new ModelUnavailableError(`${model} : ${message}`, 'http400');
-      if (code === 429){
-        // OpenRouter documente précisément comment distinguer les causes d'un 429
-        // (https://openrouter.ai/docs/api_reference/limits) :
-        //  - Limite OpenRouter PAR COMPTE (par minute OU par jour) : l'en-tête
-        //    X-RateLimit-Limit est présent et vaut exactement 20 (par minute,
-        //    toujours) ou 50/1000 (par jour, selon crédit acheté).
-        //  - Congestion chez le fournisseur pour CE modèle précis : pas d'en-tête
-        //    X-RateLimit-*. Changer de modèle contourne le problème.
-        //
-        // IMPORTANT (confirmé par le support OpenRouter) : une tentative en échec
-        // consomme quand même une unité du quota gratuit JOURNALIER, même par
-        // minute. Autrement dit, enchaîner plusieurs modèles après une limite par
-        // COMPTE ne fait qu'épuiser le quota restant pour des échecs garantis —
-        // à traiter très différemment d'une simple congestion d'un modèle isolé.
-        const limitHeader = response.headers.get('x-ratelimit-limit');
-        const resetHeader = response.headers.get('x-ratelimit-reset');
-        const retryAfterHeader = response.headers.get('retry-after');
-        const limitNum = limitHeader ? parseInt(limitHeader, 10) : NaN;
-        const isPlatformLimit = !isNaN(limitNum); // par opposition à une congestion fournisseur
-
-        if (isPlatformLimit && limitNum !== 20){
-          // Quota JOURNALIER épuisé (50 ou 1000 selon crédit acheté) : inutile de
-          // changer de modèle ou de réessayer avant la réinitialisation, on arrête
-          // tout de suite avec une explication actionnable.
-          let resetInfo = '';
-          if (resetHeader){
-            const resetNum = parseInt(resetHeader, 10);
-            const resetDate = new Date(resetNum < 1e12 ? resetNum * 1000 : resetNum); // secondes vs millisecondes
-            if (!isNaN(resetDate.getTime())) resetInfo = ` (réinitialisation vers ${resetDate.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })})`;
+      if (!response.ok || data.error){
+        const code = (data.error && data.error.code) || response.status;
+        const message = (data.error && (data.error.message || data.error)) || `Erreur HTTP ${response.status}`;
+        // 402 = crédit insuffisant / modèle payant sélectionné par erreur : inutile de
+        // retenter le même modèle, mais on peut essayer un AUTRE modèle gratuit.
+        if (code === 402) throw new ModelUnavailableError(`Modèle payant ou crédit épuisé (${model}) : ${message}`, 'http402');
+        if (code === 404){
+          // Restriction de compte (pas de problème de modèle précis) : si le
+          // workspace OpenRouter exige la "Zero Data Retention", tous les
+          // modèles gratuits sont exclus d'un coup (ils ne sont quasiment
+          // jamais certifiés ZDR). Inutile d'essayer les autres candidats,
+          // ils échoueront identiquement — on arrête tout de suite avec un
+          // message actionnable plutôt que de recycler la liste pour rien.
+          if (/guardrail|zero data retention|\bzdr\b/i.test(message)){
+            throw new NonRetryableAIError(
+              "Votre workspace OpenRouter exige la confidentialité \"Zero Data Retention\", que les modèles gratuits ne proposent presque jamais : cela exclut tout le secours IA. Désactivez cette exigence (au moins pour les modèles gratuits) sur https://openrouter.ai/workspaces/default/guardrails, puis réessayez."
+            );
           }
-          throw new NonRetryableAIError(
-            `Quota gratuit OpenRouter épuisé pour aujourd'hui${resetInfo} : ${limitNum} requêtes de modèles gratuits par jour, tous modèles confondus (les tentatives en échec comptent aussi). Ce palier passe de 50 à 1000/jour dès qu'au moins 10$ de crédit ont été achetés une fois sur le compte (le solde peut ensuite redescendre à 0€, le palier reste acquis) — voir https://openrouter.ai/settings/credits. Sinon, réessayez plus tard : le compteur se réinitialise chaque jour.`
-          );
+          throw new ModelUnavailableError(`${model} : ${message}`, 'http404');
         }
+        if (code === 401 || code === 403) throw new NonRetryableAIError('Clé IA de secours invalide ou refusée : ' + message);
+        if (code === 400) throw new ModelUnavailableError(`${model} : ${message}`, 'http400');
+        if (code === 429){
+          // OpenRouter documente précisément comment distinguer les causes d'un 429
+          // (https://openrouter.ai/docs/api_reference/limits) :
+          //  - Limite OpenRouter PAR COMPTE (par minute OU par jour) : l'en-tête
+          //    X-RateLimit-Limit est présent et vaut exactement 20 (par minute,
+          //    toujours) ou 50/1000 (par jour, selon crédit acheté).
+          //  - Congestion chez le fournisseur pour CE modèle précis : pas d'en-tête
+          //    X-RateLimit-*. Changer de modèle contourne le problème.
+          //
+          // IMPORTANT (confirmé par le support OpenRouter) : une tentative en échec
+          // consomme quand même une unité du quota gratuit JOURNALIER, même par
+          // minute. Autrement dit, enchaîner plusieurs modèles après une limite par
+          // COMPTE ne fait qu'épuiser le quota restant pour des échecs garantis —
+          // à traiter très différemment d'une simple congestion d'un modèle isolé.
+          const limitHeader = response.headers.get('x-ratelimit-limit');
+          const resetHeader = response.headers.get('x-ratelimit-reset');
+          const retryAfterHeader = response.headers.get('retry-after');
+          const limitNum = limitHeader ? parseInt(limitHeader, 10) : NaN;
+          const isPlatformLimit = !isNaN(limitNum); // par opposition à une congestion fournisseur
 
-        const retrySec = retryAfterHeader ? parseFloat(retryAfterHeader) : NaN;
-        const err = new ModelUnavailableError(
-          isPlatformLimit ? `${model} : limite de 20 requêtes/minute atteinte (tout le compte)` : `${model} : congestion momentanée chez le fournisseur`,
-          'http429'
-        );
-        err.platformLimit = isPlatformLimit;
-        // Limite par compte : on respecte le vrai délai (jusqu'à 30s) plutôt que
-        // de le tronquer, car un réessai prématuré échouera à coup sûr et coûtera
-        // une unité de quota pour rien. Congestion d'un modèle précis : un court
-        // délai suffit, on change de modèle de toute façon.
-        err.retryAfterMs = !isNaN(retrySec)
-          ? Math.min(Math.max(retrySec, 1), isPlatformLimit ? 30 : 15) * 1000
-          : (isPlatformLimit ? 15000 : 8000);
-        throw err;
+          if (isPlatformLimit && limitNum !== 20){
+            // Quota JOURNALIER épuisé (50 ou 1000 selon crédit acheté) : inutile de
+            // changer de modèle ou de réessayer avant la réinitialisation, on arrête
+            // tout de suite avec une explication actionnable.
+            let resetInfo = '';
+            if (resetHeader){
+              const resetNum = parseInt(resetHeader, 10);
+              const resetDate = new Date(resetNum < 1e12 ? resetNum * 1000 : resetNum); // secondes vs millisecondes
+              if (!isNaN(resetDate.getTime())) resetInfo = ` (réinitialisation vers ${resetDate.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })})`;
+            }
+            throw new NonRetryableAIError(
+              `Quota gratuit OpenRouter épuisé pour aujourd'hui${resetInfo} : ${limitNum} requêtes de modèles gratuits par jour, tous modèles confondus (les tentatives en échec comptent aussi). Ce palier passe de 50 à 1000/jour dès qu'au moins 10$ de crédit ont été achetés une fois sur le compte (le solde peut ensuite redescendre à 0€, le palier reste acquis) — voir https://openrouter.ai/settings/credits. Sinon, réessayez plus tard : le compteur se réinitialise chaque jour.`
+            );
+          }
+
+          const retrySec = retryAfterHeader ? parseFloat(retryAfterHeader) : NaN;
+          const err = new ModelUnavailableError(
+            isPlatformLimit ? `${model} : limite de 20 requêtes/minute atteinte (tout le compte)` : `${model} : congestion momentanée chez le fournisseur`,
+            'http429'
+          );
+          err.platformLimit = isPlatformLimit;
+          // Limite par compte : on respecte le vrai délai (jusqu'à 30s) plutôt que
+          // de le tronquer, car un réessai prématuré échouera à coup sûr et coûtera
+          // une unité de quota pour rien. Congestion d'un modèle précis : un court
+          // délai suffit, on change de modèle de toute façon.
+          err.retryAfterMs = !isNaN(retrySec)
+            ? Math.min(Math.max(retrySec, 1), isPlatformLimit ? 30 : 15) * 1000
+            : (isPlatformLimit ? 15000 : 8000);
+          throw err;
+        }
+        throw new Error(`${model} : ${message}`); // 502/503 : capacité gratuite momentanément saturée
       }
-      throw new Error(`${model} : ${message}`); // 502/503 : capacité gratuite momentanément saturée
-    }
 
-    const choice = data.choices && data.choices[0];
-    const text = extractOpenRouterText(choice && choice.message);
-    if (!text){
-      // Un contenu vide vient presque toujours d'un modèle incapable de traiter
-      // CETTE requête précise (image non supportée malgré l'étiquette du
-      // catalogue, refus de modération sur l'offre gratuite…) plutôt que d'une
-      // panne réseau : on considère ce modèle comme inadapté et on passe
-      // directement au suivant, sans perdre de temps à le réessayer à l'identique.
-      const msg = choice && choice.message;
-      const reason = (msg && msg.refusal) || (choice && choice.finish_reason) ||
-        (data && JSON.stringify(data).slice(0, 150)) || 'raison inconnue';
-      throw new ModelUnavailableError(`${model} : réponse vide (${reason})`, 'emptyContent');
+      const choice = data.choices && data.choices[0];
+      const text = extractOpenRouterText(choice && choice.message);
+      if (!text){
+        // Un contenu vide vient presque toujours d'un modèle incapable de traiter
+        // CETTE requête précise (image non supportée malgré l'étiquette du
+        // catalogue, refus de modération sur l'offre gratuite…) plutôt que d'une
+        // panne réseau : on considère ce modèle comme inadapté et on passe
+        // directement au suivant, sans perdre de temps à le réessayer à l'identique.
+        const msg = choice && choice.message;
+        const reason = (msg && msg.refusal) || (choice && choice.finish_reason) ||
+          (data && JSON.stringify(data).slice(0, 150)) || 'raison inconnue';
+        throw new ModelUnavailableError(`${model} : réponse vide (${reason})`, 'emptyContent');
+      }
+      const parsed = parseAIJsonResponse(text);
+      if (parsed) return parsed;
+      throw new ModelUnavailableError(`${model} : réponse mal formée (JSON invalide, même après tentative de réparation)`, 'malformedJson');
+    } catch(e){
+      if (e.name === 'AbortError') throw new Error(`Délai dépassé pour ${model}`);
+      throw e;
+    } finally {
+      clearTimeout(timeoutId);
     }
-    const parsed = parseAIJsonResponse(text);
-    if (parsed) return parsed;
-    throw new ModelUnavailableError(`${model} : réponse mal formée (JSON invalide, même après tentative de réparation)`, 'malformedJson');
-  } catch(e){
-    if (e.name === 'AbortError') throw new Error(`Délai dépassé pour ${model}`);
-    throw e;
-  } finally {
-    clearTimeout(timeoutId);
   }
-}
 
   function invalidateOpenRouterModelCache(needsImage){
     try { localStorage.removeItem(OPENROUTER_MODEL_CACHE_KEY + (needsImage ? '_vision' : '_text')); } catch(e){}
@@ -2569,8 +2789,8 @@ Format exact, rien d'autre :
     const submitBtn = document.getElementById('submitFormBtn');
     const spin = `<span class="loader" style="width:11px;height:11px;display:inline-block;vertical-align:-1px;margin-right:6px"></span>`;
     // L'analyse peut prendre plusieurs dizaines de secondes (surtout si le
-    // secours OpenRouter entre en jeu avec ses temps d'attente). Un message figé
-    // donne l'impression que l'appli a planté : on fait vivre l'attente.
+    // secours OpenRouter entre en jeu avec ses temps d'attente). Un message
+    // figé donne l'impression que l'appli a planté : on fait vivre l'attente.
     const stages = [
       `${spin} Lecture de l'étiquette…`,
       `${spin} Identification de la bouteille…`,
@@ -2857,12 +3077,15 @@ Format exact, rien d'autre :
     if (savedBackupKey) document.getElementById('openrouterKeyInput').value = savedBackupKey;
   });
 
-  // Échap referme la fenêtre ouverte (bouteille ou aide), comme le clic en
-  // dehors — pratique au clavier, sans rien changer au comportement existant.
+  // Échap referme la fenêtre ouverte (la plus "au-dessus" d'abord), comme le
+  // clic en dehors — pratique au clavier, sans rien changer au comportement existant.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!document.getElementById('bottleModal').classList.contains('hidden')) closeModal();
-    else if (!document.getElementById('helpModal').classList.contains('hidden')) closeHelpModal();
+    const isOpen = (id) => !document.getElementById(id).classList.contains('hidden');
+    if (isOpen('duplicateModal')) closeDuplicateModal();
+    else if (isOpen('bottleModal')) closeModal();
+    else if (isOpen('quickRemoveModal')) closeQuickRemoveModal();
+    else if (isOpen('helpModal')) closeHelpModal();
   });
 </script>
 </body>
