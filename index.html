@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ma Cave 8.1</title>
+<title>Ma Cave 8.2</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍷</text></svg>">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,7 +41,7 @@
 
     <header class="flex items-start justify-between gap-4 mb-7">
       <div class="min-w-0">
-        <p class="text-[13px] mb-1" style="color:var(--muted)">Cave personnelle, version 8.1</p>
+        <p class="text-[13px] mb-1" style="color:var(--muted)">Cave personnelle, version 8.2</p>
         <h1 class="font-serif-display text-[28px] md:text-[34px] font-semibold leading-tight">Ma Cave</h1>
         <p id="storageIndicator" class="text-[12px] mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1" style="color:var(--muted)"></p>
       </div>
@@ -1557,15 +1557,21 @@
         part = part.replace(/sans alcool/g, '');
       }
       let neg = false, prev = '';
-      (part.match(/[a-z]+/g) || []).forEach(w => {
+      const words = part.match(/[a-z]+/g) || [];
+      words.forEach((w, i) => {
         if (/^(pas|eviter|evite|sans|aucun|aucune|ni)$/.test(w)) neg = true;
         else if (/^(veux|voudrais|envie|prefere|plutot|mais)$/.test(w) && prev !== 'pas') neg = false;
-        if (Object.hasOwn(PREF_WORDS, w)) st[PREF_WORDS[w]] = neg ? 'avoid' : 'want';
+        if (Object.hasOwn(PREF_WORDS, w) && !(neg && /^(trop|tres|tannique|lourd|puissant|corse|boise|sucre|moelleux|fort)$/.test(words[i+1] || ''))) st[PREF_WORDS[w]] = neg ? 'avoid' : 'want';
         prev = w;
       });
     });
     const pick = v => Object.keys(st).filter(k => st[k] === v);
     return { want: pick('want'), avoid: pick('avoid'), text };
+  }
+  function toCat(t){
+    if (['champagne','cremant','prosecco'].includes(t)) return 'bulles';
+    if (['whisky','rhum','gin','vodka','cognac','porto'].includes(t)) return 'spiritueux';
+    return t;
   }
   function bottleHas(b, t){
     if (['rouge','blanc','rose','bulles','biere','spiritueux'].includes(t)) return b.category === t;
@@ -1617,6 +1623,17 @@
     if (matches.length === 0 && inStock.length > 0){
       matches = inStock;
       fallbackNote = "Rien de parfaitement adapté n'est disponible actuellement — voici ce qu'il vous reste en stock :";
+    }
+
+    if (prefs.want.length && !wantMissing && !prefs.want.some(t => idealSet.has(toCat(t)))){
+      const labels = prefs.want.map(t => (PREF_CHIPS.find(c => c[0] === t) || [t, t])[1]).join(', ');
+      reasonText = `Envie respectée : ${labels}. Pour information, l'accord classique serait différent. ${reasonText}`;
+      fallbackNote = "Vos bouteilles correspondantes, les plus adaptées d'abord :";
+      matches = inStock;
+    }
+    if (!idealSet.has('rouge')){
+      const weight = b => (b.exceptional ? 10 : 0) + ((b.scores && b.scores.tanin) || 3) - (/gamay|pinot noir|brouilly|beaujolais|fleurie|poulsard|trousseau|chinon/.test(normalize(`${b.name} ${b.subtype || ''} ${b.detail || ''}`)) ? 2 : 0);
+      matches = [...matches].sort((a, b) => weight(a) - weight(b));
     }
 
     let html = `<p class="font-medium mb-3" style="color:var(--gold)">${esc(reasonText)}</p>`;
@@ -1685,29 +1702,39 @@
       }).join('\n');
       const { prefs, wantMissing } = lastPairingContext;
       const names = keys => keys.join(', ') || 'rien de précisé';
-      const prompt = `Tu es un sommelier exigeant et honnête. Plat à accorder : "${lastPairingContext.dish}".
+      const cible = wantMissing
+        ? "Aucune bouteille de la cave ne correspond à son envie : dis-le, mets goodMatch à false et conseille des achats DANS son envie. Tu peux proposer un dépannage de la liste en précisant qu'il sort de son envie."
+        : prefs.want.length ? "Toutes les bouteilles listées respectent son envie : propose obligatoirement au moins la meilleure, même si c'est un compromis." : '';
+      const prompt = `Tu es chef sommelier, expert des accords mets-vins. Ta mission : trouver le MEILLEUR accord possible À L'INTÉRIEUR des contraintes du propriétaire, et non l'accord théorique idéal.
 
-Voici UNIQUEMENT les bouteilles réellement disponibles dans la cave :
+PLAT OU REPAS : "${lastPairingContext.dish}"
+
+CONTRAINTES DU PROPRIÉTAIRE (PRIORITÉ N°1, avant toute règle d'accord)
+- Il veut : ${names(prefs.want)}
+- Il refuse : ${names(prefs.avoid)}
+- Sa précision : "${prefs.text || 'aucune'}"
+Elles s'appliquent à tout : choix, achats et conseil. S'il demande du rouge avec un poisson, trouve le rouge qui s'en sort le mieux ; ne le remplace jamais par un blanc. Sa précision (léger, fruité, budget...) affine les cases cochées et l'emporte en cas de contradiction.
+${cible}
+
+CAVE (les seules bouteilles existantes) :
 ${list || '(aucune bouteille disponible)'}
 
-ENVIES DU PROPRIÉTAIRE (à respecter strictement, y compris dans les achats et alternatives) :
-- souhaite : ${names(prefs.want)}
-- à éviter : ${names(prefs.avoid)}
-- précision libre : "${prefs.text}"
-${wantMissing ? "Aucune bouteille en cave ne correspond à son envie : mets goodMatch à false, dis-le, et conseille quoi acheter." : ''}
+MÉTHODE (réflexion silencieuse)
+1. Pour chaque mets : intensité, gras, iode, sel, fumé, sucre, acidité, épices, sauce.
+2. Pour chaque bouteille : cépage et appellation (d'après le nom et le détail), millésime (nous sommes en ${new Date().getFullYear()}), degré, profil.
+3. Repères : intensité du vin proche de celle du plat ; acidité contre le gras ; tanins + poisson ou iode = goût métallique. Si un rouge est demandé avec poisson, fruits de mer ou foie gras : tanins faibles et fruit (Gamay, Pinot noir, Poulsard, Cabernet franc léger), servi frais. Tanins fermes pour les viandes rouges. Vin au moins aussi sucré que le dessert. L'alcool renforce le piquant.
+4. Plusieurs mets : privilégie la bouteille la plus polyvalente ; si une autre sert nettement mieux un mets, propose-la en précisant lequel.
 
-RÈGLES ABSOLUES :
-1. Ne propose QUE des bouteilles de la liste ci-dessus. N'invente jamais une bouteille, même si elle serait un meilleur accord. Recopie le nom EXACTEMENT tel qu'il est écrit dans la liste, caractère pour caractère.
-2. Appuie ton raisonnement sur les informations fournies (catégorie, type, détail, degré, profil de dégustation quand il est indiqué) plutôt que sur des suppositions. Un profil comme "Tanin 5/5, Puissance 4/5" te dit qu'il s'agit d'un vin structuré, à réserver aux plats de caractère.
-3. Sois honnête, c'est le plus important : si aucune bouteille de cette cave ne fait un VRAI bon accord avec ce plat (juste un pis-aller acceptable), mets "goodMatch": false. Ne force pas un accord flatteur pour faire plaisir.
-4. Classe tes choix du meilleur au moins bon, 3 maximum. S'il n'y a qu'une seule bouteille pertinente, n'en propose qu'une.
-5. Une bouteille marquée "⭐ bouteille d'exception" est réservée par son propriétaire à une occasion particulière : ne la propose QUE s'il n'existe vraiment aucune autre bouteille de la cave faisant un accord correct avec ce plat. Si tu la proposes quand même, dis-le explicitement dans "reason" (ex. "seule option qui convienne vraiment, mais c'est une bouteille d'exception").
-6. Réponds UNIQUEMENT en JSON strict, sans texte autour ni blocs \`\`\`.
+RÈGLES
+- Uniquement des bouteilles de la liste, nom recopié EXACTEMENT. N'invente rien ; si un cépage est incertain, ne l'affirme pas.
+- 1 à 3 choix, du meilleur au moins bon.
+- Une "⭐ bouteille d'exception" seulement si aucune autre ne convient, et dis-le.
+- goodMatch : true pour un vrai bon accord, false pour un compromis (mais propose quand même tes choix).
+- shopping : vide si goodMatch est true ; sinon 1 à 3 styles à acheter (appellation ou cépage, budget, jamais de marque), chacun avec sa categorie parmi rouge, blanc, rose, bulles, biere, spiritueux, sans_alcool.
+- alternative : une astuce concrète pour réussir l'accord AVEC ses envies (température, carafage, ajustement du plat).
 
-Format exact :
-{"reason":"une ou deux phrases","picks":["nom exact"],"goodMatch":true,"shopping":[],"alternative":""}
-
-Si goodMatch est false ou picks vide : "shopping" contient 1 à 3 bouteilles types à acheter (appellation, cépage ou style, avec budget indicatif, jamais de marque) et "alternative" propose une autre solution en une phrase (cocktail avec ce qui est en cave, boisson sans alcool...). Sinon laisse-les vides.`;
+Réponds UNIQUEMENT en JSON strict :
+{"reason":"2 phrases maximum : verdict honnête","picks":[{"nom":"nom exact","pourquoi":"1 phrase","service":"température et geste"}],"goodMatch":true,"shopping":[{"categorie":"rouge","conseil":"..."}],"alternative":""}`;
       const { data: parsed, provider, model: usedModel } = await runWithAbortTimeout(
         (signal) => callAIJSON(prompt, null, signal),
         110000,
@@ -1719,9 +1746,11 @@ Si goodMatch est false ou picks vide : "shopping" contient 1 à 3 bouteilles typ
       const seen = new Set();
       const pickedBottles = [];
       let unmatched = 0;
-      rawPicks.forEach(name => {
+      const infos = new Map();
+      rawPicks.forEach(p => {
+        const name = typeof p === 'string' ? p : (p && p.nom);
         const found = findBottleMatch(name, available);
-        if (found && !seen.has(found.id)){ seen.add(found.id); pickedBottles.push(found); }
+        if (found && !seen.has(found.id)){ seen.add(found.id); pickedBottles.push(found); infos.set(found.id, p); }
         else if (!found) unmatched++;
       });
 
@@ -1739,6 +1768,7 @@ Si goodMatch est false ou picks vide : "shopping" contient 1 à 3 bouteilles typ
             <div class="min-w-0 flex-1">
               <p class="text-[14px] font-medium truncate" style="color:var(--cream)">${b.exceptional ? '<span title="Bouteille d\'exception" style="color:var(--gold)">⭐ </span>' : ''}${b.subtype ? `<span class="text-[9.5px] font-bold tracking-wide px-1 py-0.5 rounded mr-1" style="background:${(cat?cat.color:'#a89a8d')}2e;color:${cat?cat.color:'#a89a8d'}">${esc(b.subtype.toUpperCase())}</span>` : ''}${esc(b.name)}</p>
               <p class="text-[11.5px] truncate" style="color:var(--muted)">${esc(b.detail || (cat ? cat.label : ''))}</p>
+              <p class="text-[12px] mt-1 leading-snug" style="color:var(--cream)">${esc([cleanText(infos.get(b.id).pourquoi), cleanText(infos.get(b.id).service)].filter(Boolean).join(' · '))}</p>
             </div>
             <button type="button" onclick="openModal(${b.id})" title="Voir la fiche complète" aria-label="Voir la fiche complète" class="p-1.5 rounded-lg shrink-0 transition" style="color:var(--muted);background:var(--bg-900);border:1px solid var(--line)">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -1754,13 +1784,21 @@ Si goodMatch est false ou picks vide : "shopping" contient 1 à 3 bouteilles typ
         html += `<p class="mt-2 text-[11.5px]" style="color:var(--muted)">(${unmatched} suggestion(s) écartée(s) : introuvable(s) dans votre cave.)</p>`;
       }
 
-      const shopping = (Array.isArray(parsed.shopping) ? parsed.shopping : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 3);
+      // Garde-fou : aucun achat hors des envies, même si l'IA se trompe
+      const wantCats = prefs.want.map(toCat);
+      const shopping = (Array.isArray(parsed.shopping) ? parsed.shopping : []).filter(x => {
+        if (!x || !cleanText(x.conseil)) return false;
+        const c = normalize(cleanText(x.categorie));
+        if (wantCats.length && !wantCats.includes(c)) return false;
+        return !prefs.avoid.some(t => t === c || normalize(x.conseil).includes(t));
+      }).slice(0, 3).map(x => x.conseil);
+      const tip = cleanText(parsed.alternative);
+      if (tip) html += `<p class="mt-3 text-[13px]" style="color:var(--muted)">💡 ${esc(tip)}</p>`;
       if (parsed.goodMatch === false || !pickedBottles.length){
-        const alt = typeof parsed.alternative === 'string' ? parsed.alternative.trim() : '';
+        const titre = pickedBottles.length ? 'Meilleur compromis disponible en cave.' : "Pas d'accord en cave.";
         html += `<div class="mt-3 pt-3 text-[13px]" style="border-top:1px dashed var(--line);color:var(--muted)">
-          <p><strong style="color:var(--gold)">Pas d'accord idéal en cave.</strong></p>
-          ${shopping.length ? `<p class="mt-2">🛒 À acheter :</p><ul class="list-disc pl-5">${shopping.map(x => `<li>${esc(cleanText(x))}</li>`).join('')}</ul>` : ''}
-          ${alt ? `<p class="mt-2">💡 Autre idée : ${esc(cleanText(alt))}</p>` : ''}
+          <p><strong style="color:var(--gold)">${titre}</strong></p>
+          ${shopping.length ? `<p class="mt-2">🛒 Pour faire mieux :</p><ul class="list-disc pl-5">${shopping.map(x => `<li>${esc(cleanText(x))}</li>`).join('')}</ul>` : ''}
         </div>`;
       }
 
@@ -2778,7 +2816,8 @@ Si goodMatch est false ou picks vide : "shopping" contient 1 à 3 bouteilles typ
     if (task === 'pairing'){
       const names = [...new Set(((lastPairingContext || {}).inStock || []).map(b => b.name).filter(Boolean))];
       const pick = names.length && names.length <= 100 ? { type: 'string', enum: names } : s;
-      return obj({ reason: s, picks: list(pick), goodMatch: { type: 'boolean' }, shopping: list(s), alternative: s });
+      const cat = { type: 'string', enum: ['rouge','blanc','rose','bulles','biere','spiritueux','sans_alcool'] };
+      return obj({ reason: s, picks: list(obj({ nom: pick, pourquoi: s, service: s })), goodMatch: { type: 'boolean' }, shopping: list(obj({ categorie: cat, conseil: s })), alternative: s });
     }
     const keys = 'fruit acidite tanin puissance mineralite fraicheur effervescence amertume finesse douceur longueur complexite boise originalite tourbe'.split(' ');
     const criteres = obj(Object.fromEntries(keys.map(k => [k, { type: 'integer', minimum: 1, maximum: 5 }])), []);
