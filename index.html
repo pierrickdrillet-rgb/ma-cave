@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ma Cave</title>
+<title>Ma Cave 7.0</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍷</text></svg>">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,7 +41,7 @@
 
     <header class="flex items-start justify-between gap-4 mb-7">
       <div class="min-w-0">
-        <p class="text-[13px] mb-1" style="color:var(--muted)">Cave personnelle</p>
+        <p class="text-[13px] mb-1" style="color:var(--muted)">Cave personnelle, version 7.0</p>
         <h1 class="font-serif-display text-[28px] md:text-[34px] font-semibold leading-tight">Ma Cave</h1>
         <p id="storageIndicator" class="text-[12px] mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1" style="color:var(--muted)"></p>
       </div>
@@ -68,6 +68,12 @@
         <button onclick="suggestPairing()" class="font-semibold px-6 py-3 rounded-xl transition" style="background:var(--gold);color:var(--bg-950)">Proposer un accord</button>
       </div>
       <div class="flex flex-wrap gap-2" id="dishChips"></div>
+      <div class="mt-3">
+        <p class="text-[12.5px] mb-2" style="color:var(--muted)">Vos envies : touchez une fois pour « je veux », deux fois pour « à éviter »</p>
+        <div id="prefChips" class="flex flex-wrap gap-2"></div>
+        <input id="prefInput" type="text" autocomplete="off" aria-label="Précisions" placeholder="Précisez : pas de champagne, plutôt un rouge léger" onkeydown="if(event.key==='Enter') suggestPairing()" class="w-full mt-2 rounded-xl px-4 py-3 text-[14px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">
+        <button type="button" onclick="suggestPairing()" class="w-full mt-2 rounded-xl px-4 py-3 text-[14px] font-semibold" style="background:var(--wine);color:var(--cream)">Trouver un accord</button>
+      </div>
       <div id="pairingResult" class="mt-4 hidden pt-4" style="border-top:1px solid var(--line)"></div>
     </section>
 
@@ -220,6 +226,11 @@
     <div id="helpModalContent" class="rounded-2xl w-full max-w-md p-6 shadow-2xl relative overflow-y-auto" style="background:var(--bg-900);border:1px solid var(--line);max-height:90vh;max-height:90dvh">
       <h2 class="font-serif-display text-[20px] mb-3" style="color:var(--gold)">Sauvegarde & données</h2>
 
+      <div class="rounded-xl p-3 mb-3 text-[12.5px]" style="border:1px solid var(--line);color:var(--muted)">
+        <label class="flex items-start gap-3" style="color:var(--cream)"><input type="checkbox" id="redirectToggle" class="w-5 h-5 shrink-0" onchange="localStorage.setItem('driveRedirect', this.checked ? '1' : '0')">Connexion Google par redirection (si vous ne revenez pas sur l'appli)</label>
+        <p class="mt-2">Avant de cocher : Google Cloud Console, Identifiants, votre ID client OAuth, « URI de redirection autorisés », ajoutez exactement :</p>
+        <code id="redirectUriText" class="block mt-1 break-all select-all" style="color:var(--gold)"></code>
+      </div>
       <details class="mb-5 rounded-xl overflow-hidden" style="background:var(--bg-950);border:1px solid var(--line)">
         <summary class="cursor-pointer px-4 py-3 text-[13px] font-medium select-none" style="color:var(--gold)">📖 Mode d'emploi & dépannage IA</summary>
         <div class="px-4 pb-4 text-[12px] leading-relaxed space-y-2.5" style="color:var(--muted)">
@@ -616,8 +627,8 @@
       // Restaure un jeton encore valide dans l'onglet courant (évite toute
       // pop-up lors d'un rafraîchissement de page dans l'heure qui suit).
       try {
-        const cachedTok = sessionStorage.getItem('driveAccessToken');
-        const cachedExp = parseInt(sessionStorage.getItem('driveTokenExpiry') || '0', 10);
+        const cachedTok = localStorage.getItem('driveAccessToken');
+        const cachedExp = parseInt(localStorage.getItem('driveTokenExpiry') || '0', 10);
         if (cachedTok && cachedExp > Date.now()){
           this.accessToken = cachedTok;
           this.tokenExpiry = cachedExp;
@@ -662,8 +673,8 @@
       this.accessToken = resp.access_token;
       this.tokenExpiry = Date.now() + (resp.expires_in * 1000) - 60000;
       try {
-        sessionStorage.setItem('driveAccessToken', this.accessToken);
-        sessionStorage.setItem('driveTokenExpiry', String(this.tokenExpiry));
+        localStorage.setItem('driveAccessToken', this.accessToken);
+        localStorage.setItem('driveTokenExpiry', String(this.tokenExpiry));
       } catch(e){}
       pending.resolve(resp);
     },
@@ -685,8 +696,8 @@
       this.accessToken = null;
       this.tokenExpiry = 0;
       try {
-        sessionStorage.removeItem('driveAccessToken');
-        sessionStorage.removeItem('driveTokenExpiry');
+        localStorage.removeItem('driveAccessToken');
+        localStorage.removeItem('driveTokenExpiry');
       } catch(e){}
     },
 
@@ -694,10 +705,19 @@
     // une fenêtre sur mobile/Safari si le navigateur ne renvoie pas le cookie.
     // On n'appelle donc requestToken() QUE depuis un clic explicite.
     requestToken(promptMode){
+      if (localStorage.getItem('driveRedirect') === '1'){
+        startRedirectLogin();
+        return new Promise(() => {});
+      }
       if (!this.ensureInit()){
         return Promise.reject({ type: 'not_initialized', message: 'Service Google non chargé' });
       }
-      if (this._pendingAuth) return this._pendingAuth.promise;
+      if (this._pendingAuth){
+        if (Date.now() - this._pendingAuth.at < 4000) return this._pendingAuth.promise;
+        // Fenêtre fermée sans réponse : on repart de zéro au lieu de bloquer 2 minutes.
+        const old = this._pendingAuth; this._pendingAuth = null;
+        clearTimeout(old.timer); old.reject({ type: 'superseded' });
+      }
 
       let resolveFn, rejectFn;
       const promise = new Promise((resolve, reject) => {
@@ -711,7 +731,7 @@
         }
       }, 120000);
 
-      this._pendingAuth = { promise, resolve: resolveFn, reject: rejectFn, timer };
+      this._pendingAuth = { at: Date.now(), promise, resolve: resolveFn, reject: rejectFn, timer };
 
       const overrideConfig = { prompt: promptMode !== undefined ? promptMode : '' };
       if (this.email) overrideConfig.login_hint = this.email;
@@ -1073,10 +1093,45 @@
     t._timer = setTimeout(() => { t.style.opacity = '0'; t.style.pointerEvents = 'none'; }, action ? 5000 : 2500);
   }
 
+  const redirectUri = () => location.origin + location.pathname;
+  function startRedirectLogin(){
+    const state = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    localStorage.setItem('driveOauthState', state);
+    const p = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: redirectUri(), response_type: 'token', scope: DRIVE_SCOPE, include_granted_scopes: 'true', state });
+    if (Drive.email) p.set('login_hint', Drive.email);
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p);
+  }
+  async function handleRedirectReturn(){
+    if (!/(access_token|error)=/.test(location.hash)) return false;
+    const p = new URLSearchParams(location.hash.slice(1));
+    const expected = localStorage.getItem('driveOauthState');
+    localStorage.removeItem('driveOauthState');
+    history.replaceState(null, '', redirectUri() + location.search);
+    if (!expected || p.get('state') !== expected || !p.get('access_token')){
+      showToast('Connexion Google non aboutie', 'error');
+      return false;
+    }
+    Drive.accessToken = p.get('access_token');
+    Drive.tokenExpiry = Date.now() + Number(p.get('expires_in') || 3600) * 1000 - 60000;
+    localStorage.setItem('driveAccessToken', Drive.accessToken);
+    localStorage.setItem('driveTokenExpiry', String(Drive.tokenExpiry));
+    Drive.signedIn = true;
+    localStorage.setItem('driveSignedIn', '1');
+    await Drive.fetchProfile();
+    if (Drive.fileId && !(await Drive.verifyFile(Drive.fileId))) Drive.unlinkFile();
+    updateStorageIndicator();
+    showToast('Connecté à Google');
+    return true;
+  }
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
   async function boot(){
     Drive.init();
     renderCategoryOptions();
     renderDishChips();
+    renderPrefChips();
+    document.getElementById('redirectToggle').checked = localStorage.getItem('driveRedirect') === '1';
+    document.getElementById('redirectUriText').textContent = redirectUri();
 
     const savedKey = localStorage.getItem('gemini_api_key');
     if (savedKey) document.getElementById('geminiKeyInput').value = savedKey;
@@ -1091,6 +1146,7 @@
     bottlesLoaded = true;
     updateStorageIndicator();
     renderApp();
+    await handleRedirectReturn();
 
     // Au démarrage, on ne synchronise automatiquement QUE si un jeton est déjà
     // présent et valide en mémoire/sessionStorage — jamais d'ouverture de
@@ -1238,7 +1294,7 @@
       showToast('Configurez d\'abord votre Client ID Google (voir le guide)', 'error');
       return;
     }
-    if (!Drive.ensureInit()){
+    if (localStorage.getItem('driveRedirect') !== '1' && !Drive.ensureInit()){
       showToast('Service Google indisponible pour le moment', 'error');
       return;
     }
@@ -1466,6 +1522,46 @@
 
   let lastPairingContext = null;
 
+  const PREF_CHIPS = [['rouge','Rouge'],['blanc','Blanc'],['rose','Rosé'],['bulles','Bulles'],['champagne','Champagne'],['biere','Bière'],['spiritueux','Spiritueux'],['sans_alcool','Sans alcool']];
+  const prefState = {};
+  function renderPrefChips(){
+    document.getElementById('prefChips').innerHTML = PREF_CHIPS.map(([k,l]) => {
+      const v = prefState[k], want = v === 'want', no = v === 'avoid';
+      return `<button type="button" onclick="cyclePref('${k}')" aria-label="${l} : ${want?'souhaité':no?'à éviter':'indifférent'}" class="text-[13px] px-3.5 py-2 rounded-full" style="border:1px solid ${want?'var(--gold)':no?'#c4485a':'var(--line)'};background:${want?'rgba(201,161,90,.2)':no?'rgba(159,45,63,.28)':'transparent'};color:${v?'var(--cream)':'var(--muted)'}">${want?'✓ ':no?'✕ ':''}${l}</button>`;
+    }).join('');
+  }
+  function cyclePref(k){
+    prefState[k] = prefState[k] === 'want' ? 'avoid' : prefState[k] === 'avoid' ? undefined : 'want';
+    renderPrefChips();
+    if (document.getElementById('dishInput').value.trim()) suggestPairing();
+  }
+  const PREF_WORDS = {rouge:'rouge',blanc:'blanc',rose:'rose',bulle:'bulles',bulles:'bulles',champagne:'champagne',cremant:'cremant',prosecco:'prosecco',biere:'biere',bieres:'biere',spiritueux:'spiritueux',whisky:'whisky',rhum:'rhum',gin:'gin',vodka:'vodka',cognac:'cognac',porto:'porto'};
+  function readPrefs(){
+    const text = document.getElementById('prefInput').value.trim();
+    const st = { ...prefState };
+    normalize(text).split(/[,;.!]/).forEach(part => {
+      if (/sans alcool/.test(part)){
+        st.sans_alcool = /\b(pas|eviter|evite)\b/.test(part) ? 'avoid' : 'want';
+        part = part.replace(/sans alcool/g, '');
+      }
+      let neg = false, prev = '';
+      (part.match(/[a-z]+/g) || []).forEach(w => {
+        if (/^(pas|eviter|evite|sans|aucun|aucune|ni)$/.test(w)) neg = true;
+        else if (/^(veux|voudrais|envie|prefere|plutot|mais)$/.test(w) && prev !== 'pas') neg = false;
+        if (Object.hasOwn(PREF_WORDS, w)) st[PREF_WORDS[w]] = neg ? 'avoid' : 'want';
+        prev = w;
+      });
+    });
+    const pick = v => Object.keys(st).filter(k => st[k] === v);
+    return { want: pick('want'), avoid: pick('avoid'), text };
+  }
+  function bottleHas(b, t){
+    if (['rouge','blanc','rose','bulles','biere','spiritueux'].includes(t)) return b.category === t;
+    if (t === 'sans_alcool') return !!b.sansAlcool || b.category === 'sans_alcool';
+    if (t === 'champagne' && b.category !== 'bulles') return false;
+    return new RegExp('\\b' + t + '\\b').test(normalize(`${b.name} ${b.subtype || ''} ${b.detail || ''}`));
+  }
+
   function suggestPairing(){
     pairingSession++;
     const raw = document.getElementById('dishInput').value;
@@ -1478,8 +1574,12 @@
       return;
     }
 
-    const inStock = visibleBottles().filter(b => (b.qty || 0) > 0 && b.status !== 'Terminé');
-    lastPairingContext = { dish: raw, inStock };
+    const prefs = readPrefs();
+    const allowed = visibleBottles().filter(b => (b.qty || 0) > 0 && b.status !== 'Terminé' && !prefs.avoid.some(t => bottleHas(b, t)));
+    const wanted = prefs.want.length ? allowed.filter(b => prefs.want.some(t => bottleHas(b, t))) : allowed;
+    const wantMissing = prefs.want.length > 0 && !wanted.length;
+    const inStock = wantMissing ? allowed : wanted;
+    lastPairingContext = { dish: raw, inStock, prefs, wantMissing };
 
     let best = null, bestScore = 0;
     const matchedIdeal = new Set();
@@ -1508,6 +1608,7 @@
     }
 
     let html = `<p class="font-medium mb-3" style="color:var(--gold)">${esc(reasonText)}</p>`;
+    if (wantMissing) fallbackNote = "Rien en cave ne correspond à votre envie. Voici les alternatives en stock :";
     if (fallbackNote) html += `<p class="text-[13px] mb-2" style="color:var(--muted)">${fallbackNote}</p>`;
 
     if (matches.length > 0){
@@ -1530,12 +1631,12 @@
         </div>`;
       }).join('') + `</div>`;
     } else {
-      html += `<p class="text-[13px]" style="color:var(--muted)">Votre cave est vide pour l'instant — ajoutez quelques bouteilles pour recevoir des suggestions.</p>`;
+      html += `<p class="text-[13px]" style="color:var(--muted)">Aucune bouteille en stock ne respecte vos critères. Demandez au sommelier IA quoi acheter.</p>`;
     }
 
-    if ((localStorage.getItem('gemini_api_key') || localStorage.getItem('openrouter_api_key')) && inStock.length > 0){
+    if ((localStorage.getItem('gemini_api_key') || localStorage.getItem('openrouter_api_key'))){
       html += `<div class="mt-3 pt-3" style="border-top:1px solid var(--line)">
-        <button type="button" onclick="refineWithAI()" id="aiPairingBtn" class="text-[12.5px] px-3 py-1.5 rounded-full transition" style="border:1px solid var(--line);color:var(--gold)">🍷 Affiner avec l'IA</button>
+        <button type="button" onclick="refineWithAI()" id="aiPairingBtn" class="text-[12.5px] px-3 py-1.5 rounded-full transition" style="border:1px solid var(--line);color:var(--gold)">🍷 Demander au sommelier IA</button>
         <div id="aiPairingResult" class="mt-2 text-[13px] leading-relaxed"></div>
       </div>`;
     }
@@ -1545,7 +1646,7 @@
   }
 
   async function refineWithAI(){
-    if (!lastPairingContext || !lastPairingContext.inStock.length) return;
+    if (!lastPairingContext) return;
     const btn = document.getElementById('aiPairingBtn');
     const out = document.getElementById('aiPairingResult');
     if (!btn || !out) return;
@@ -1555,10 +1656,6 @@
     out.textContent = '';
     try {
       const available = lastPairingContext.inStock.filter(b => (b.qty || 0) > 0 && !b.deleted);
-      if (!available.length){
-        out.innerHTML = `<span style="color:var(--muted)">Plus aucune bouteille disponible pour ce plat dans votre cave.</span>`;
-        return;
-      }
       const list = available.map(b => {
         const cat = getCat(b.category);
         const criteria = getCriteriaFor(b.category, b.subtype);
@@ -1574,10 +1671,18 @@
         if (b.exceptional) bits.push('⭐ bouteille d\'exception, réservée à une occasion particulière');
         return `- ${b.name}${b.detail ? ' (' + b.detail + ')' : ''} [${bits.join(', ')}]`;
       }).join('\n');
+      const { prefs, wantMissing } = lastPairingContext;
+      const names = keys => keys.join(', ') || 'rien de précisé';
       const prompt = `Tu es un sommelier exigeant et honnête. Plat à accorder : "${lastPairingContext.dish}".
 
 Voici UNIQUEMENT les bouteilles réellement disponibles dans la cave :
-${list}
+${list || '(aucune bouteille disponible)'}
+
+ENVIES DU PROPRIÉTAIRE (à respecter strictement, y compris dans les achats et alternatives) :
+- souhaite : ${names(prefs.want)}
+- à éviter : ${names(prefs.avoid)}
+- précision libre : "${prefs.text}"
+${wantMissing ? "Aucune bouteille en cave ne correspond à son envie : mets goodMatch à false, dis-le, et conseille quoi acheter." : ''}
 
 RÈGLES ABSOLUES :
 1. Ne propose QUE des bouteilles de la liste ci-dessus. N'invente jamais une bouteille, même si elle serait un meilleur accord. Recopie le nom EXACTEMENT tel qu'il est écrit dans la liste, caractère pour caractère.
@@ -1588,14 +1693,12 @@ RÈGLES ABSOLUES :
 6. Réponds UNIQUEMENT en JSON strict, sans texte autour ni blocs \`\`\`.
 
 Format exact :
-{"reason":"une phrase courte expliquant le choix global","picks":["nom exact du meilleur choix","nom exact du 2e choix"],"goodMatch":true,"shoppingSuggestion":""}
+{"reason":"une ou deux phrases","picks":["nom exact"],"goodMatch":true,"shopping":[],"alternative":""}
 
-Champ "shoppingSuggestion" : si goodMatch est false, décris en une phrase le type de bouteille idéal à acheter pour un accord parfait (cépage, appellation ou style de vin/spiritueux — jamais une marque précise). Si goodMatch est true, mets une chaîne vide.
-
-Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"Les tanins fermes du Madiran tiennent tête au gras du canard sans l'écraser.","picks":["Château Montus"],"goodMatch":true,"shoppingSuggestion":""}`;
+Si goodMatch est false ou picks vide : "shopping" contient 1 à 3 bouteilles types à acheter (appellation, cépage ou style, avec budget indicatif, jamais de marque) et "alternative" propose une autre solution en une phrase (cocktail avec ce qui est en cave, boisson sans alcool...). Sinon laisse-les vides.`;
       const { data: parsed, provider, model: usedModel } = await runWithAbortTimeout(
         (signal) => callAIJSON(prompt, null, signal),
-        75000,
+        110000,
         "L'IA met trop de temps à répondre"
       );
       if (session !== pairingSession) return;
@@ -1639,9 +1742,13 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         html += `<p class="mt-2 text-[11.5px]" style="color:var(--muted)">(${unmatched} suggestion(s) écartée(s) : introuvable(s) dans votre cave.)</p>`;
       }
 
-      if (parsed.goodMatch === false && parsed.shoppingSuggestion){
-        html += `<div class="mt-3 pt-3" style="border-top:1px dashed var(--line)">
-          <p class="text-[12.5px] leading-relaxed" style="color:var(--muted)">🛒 <strong style="color:var(--gold)">Aucun accord vraiment idéal en stock.</strong> Pour un accompagnement parfait, pensez à ajouter à votre cave : ${esc(cleanText(parsed.shoppingSuggestion))}</p>
+      const shopping = (Array.isArray(parsed.shopping) ? parsed.shopping : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 3);
+      if (parsed.goodMatch === false || !pickedBottles.length){
+        const alt = typeof parsed.alternative === 'string' ? parsed.alternative.trim() : '';
+        html += `<div class="mt-3 pt-3 text-[13px]" style="border-top:1px dashed var(--line);color:var(--muted)">
+          <p><strong style="color:var(--gold)">Pas d'accord idéal en cave.</strong></p>
+          ${shopping.length ? `<p class="mt-2">🛒 À acheter :</p><ul class="list-disc pl-5">${shopping.map(x => `<li>${esc(cleanText(x))}</li>`).join('')}</ul>` : ''}
+          ${alt ? `<p class="mt-2">💡 Autre idée : ${esc(cleanText(alt))}</p>` : ''}
         </div>`;
       }
 
@@ -1653,7 +1760,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     } finally {
       if (session === pairingSession){
         btn.disabled = false;
-        btn.textContent = "🍷 Affiner avec l'IA";
+        btn.textContent = "🍷 Demander au sommelier IA";
       }
     }
   }
@@ -2393,7 +2500,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
   // ==========================================================================
   // Appel IA (Gemini) — fiabilisé
   // ==========================================================================
-  const GEMINI_FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash'];
+  const GEMINI_FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
   const GEMINI_MODEL_CACHE_KEY = 'gemini_model_candidates_cache_v2';
   const GEMINI_MODEL_CACHE_TTL = 24 * 60 * 60 * 1000;
 
@@ -2402,53 +2509,8 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     constructor(message, code){ super(message); this.code = code; }
   }
 
-  async function getGeminiModelCandidates(apiKey, parentSignal){
-    try {
-      const cachedRaw = localStorage.getItem(GEMINI_MODEL_CACHE_KEY);
-      if (cachedRaw){
-        const cached = JSON.parse(cachedRaw);
-        if (cached.key === apiKey && Array.isArray(cached.models) && cached.models.length &&
-            (Date.now() - cached.at) < GEMINI_MODEL_CACHE_TTL){
-          return cached.models;
-        }
-      }
-    } catch(e){}
-
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200`, {
-        headers: { 'x-goog-api-key': apiKey },
-        signal: parentSignal
-      });
-      if (!res.ok) throw new Error('liste de modèles indisponible');
-      const data = await res.json();
-      const all = Array.isArray(data.models) ? data.models : [];
-      const versionOf = (name) => { const m = name.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
-      const isLite = (name) => /lite/i.test(name);
-      const isPreviewish = (name) => /preview|exp(?:erimental)?/i.test(name);
-
-      const candidates = all
-        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => (m.name || '').replace(/^models\//, ''))
-        .filter(name => /flash/i.test(name) && !/embedding|tts|live|image-generation|robotics|aqa|native-audio/i.test(name))
-        .sort((a, b) => {
-          const liteDiff = (isLite(a) ? 1 : 0) - (isLite(b) ? 1 : 0);
-          if (liteDiff !== 0) return liteDiff;
-          const vDiff = versionOf(b) - versionOf(a);
-          if (vDiff !== 0) return vDiff;
-          return (isPreviewish(a) ? 1 : 0) - (isPreviewish(b) ? 1 : 0);
-        });
-
-      const top = [...new Set(candidates)].slice(0, 3);
-      if (top.length){
-        localStorage.setItem(GEMINI_MODEL_CACHE_KEY, JSON.stringify({ key: apiKey, at: Date.now(), models: top }));
-        return top;
-      }
-    } catch(e){
-      if (parentSignal && parentSignal.aborted) throw e;
-      console.error('Liste de modèles Gemini indisponible, utilisation de la liste de secours', e);
-    }
-    return GEMINI_FALLBACK_MODELS;
-  }
+  // Liste fixe : chaque modèle a son propre quota gratuit, les « lite » servent de réserve.
+  async function getGeminiModelCandidates(){ return GEMINI_FALLBACK_MODELS; }
 
   function thinkingConfigFor(modelName){
     if (/gemini-3|gemini-flash-latest/i.test(modelName)) return { thinkingLevel: 'low' };
@@ -2468,8 +2530,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     try {
       const generationConfig = {
         responseMimeType: 'application/json',
-        maxOutputTokens: 2048,
-        temperature: 0.2
+        maxOutputTokens: 8192
       };
       if (withThinking) generationConfig.thinkingConfig = thinkingConfigFor(model);
 
@@ -2489,10 +2550,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         const message = (data.error && data.error.message) || `Erreur HTTP ${response.status}`;
         if (code === 404) throw new ModelUnavailableError(message, 'http404');
         if (code === 401 || code === 403) throw new NonRetryableAIError('Clé IA invalide ou refusée : ' + message);
-        if (code === 429 && /per\s*day|daily|quota|resource_exhausted/i.test(message)){
-          // Quota projet épuisé : inutile de boucler sur d'autres modèles Gemini.
-          throw new NonRetryableAIError('Quota Gemini épuisé : ' + message);
-        }
+        if (code === 429) throw new ModelUnavailableError('Quota gratuit atteint (' + model + ')', 'http429');
         if (code === 400){
           if (withThinking && /thinking/i.test(message)){
             clearTimeout(timeoutId);
@@ -2543,10 +2601,13 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     const models = await getGeminiModelCandidates(geminiKey, parentSignal);
     let lastErr = new Error('IA indisponible');
 
-    for (const model of models){
+    const timeout = parts.length > 1 ? 30000 : 22000;
+    let tries = 0;
+    for (const model of [...models, ...models.slice(0, 2)]){
+      if (tries++ === models.length) await sleepWithSignal(2500, parentSignal);
       if (parentSignal && parentSignal.aborted) throw new Error('Délai dépassé');
       try {
-        const data = await callOneGeminiModel(model, parts, geminiKey, 15000, parentSignal);
+        const data = await callOneGeminiModel(model, parts, geminiKey, timeout, parentSignal);
         return { data, provider: 'gemini', model };
       } catch(e){
         if (parentSignal && parentSignal.aborted) throw e;
@@ -2807,6 +2868,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     const geminiKey = localStorage.getItem('gemini_api_key');
     const backupKey = localStorage.getItem('openrouter_api_key');
 
+    if (navigator.onLine === false) throw new Error('Pas de connexion internet');
     if (!geminiKey && !backupKey){
       throw new Error('Aucune clé IA enregistrée');
     }
