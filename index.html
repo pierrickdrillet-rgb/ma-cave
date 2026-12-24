@@ -5,16 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#14100c">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Ma Cave</title>
-  <!-- Favicon SVG intégré pour un rendu élégant (verre de vin) -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍷</text></svg>">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!--Suppression pour utiliser l'IA<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>-->
-<script src="https://accounts.google.com/gsi/client"></script>
-<script src="https://apis.google.com/js/api.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js" async defer></script>
 <style>
   :root{
     --bg-950:#14100c;
@@ -41,10 +40,10 @@
   <div class="max-w-3xl mx-auto px-4 py-6 md:py-8">
 
     <header class="flex items-start justify-between gap-4 mb-7">
-      <div>
+      <div class="min-w-0">
         <p class="text-[13px] mb-1" style="color:var(--muted)">Cave personnelle</p>
         <h1 class="font-serif-display text-[28px] md:text-[34px] font-semibold leading-tight">Ma Cave</h1>
-        <p id="storageIndicator" class="text-[12px] mt-1.5" style="color:var(--muted)"></p>
+        <p id="storageIndicator" class="text-[12px] mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1" style="color:var(--muted)"></p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button onclick="openHelpModal()" aria-label="Sauvegarde et options" class="w-10 h-10 rounded-full border flex items-center justify-center transition" style="border-color:var(--line);color:var(--muted)">
@@ -230,6 +229,7 @@
           <p><strong style="color:var(--cream)">Retirer une bouteille sortie :</strong> l'icône appareil photo dans l'en-tête ouvre un mode dédié — photographiez la bouteille servie, l'IA la retrouve dans votre cave et propose de la retirer d'un geste, sans avoir à la chercher dans la liste.</p>
           <p><strong style="color:var(--cream)">Bière & sans alcool :</strong> la catégorie Bière a son propre profil de dégustation (dont l'amertume). Une bière — ou un vin — sans alcool garde sa catégorie d'origine grâce à la case dédiée, et se filtre séparément avec "Sans alcool uniquement".</p>
           <p><strong style="color:var(--cream)">Filtrer par contenance ou type précis :</strong> le bouton "🔍 Filtres" ouvre un panneau à cases multiples — cochez par exemple 33cl et 25cl ensemble, ou Brune et Stout ensemble (uniquement les valeurs présentes dans la catégorie affichée). Une case "Non renseigné(e)" apparaît si certaines bouteilles n'ont pas encore ce champ rempli, pour choisir de les inclure ou non. Changer de catégorie réinitialise ces cases, puisque les valeurs disponibles changent.</p>
+          <p><strong style="color:var(--cream)">Connexion Google sur mobile / écran d'accueil :</strong> la fenêtre Google ne s'ouvre plus automatiquement au démarrage. Si la session temporaire (~1 h) a expiré, cliquez sur « Reconnecter » sous le titre. Sur iPhone en mode « écran d'accueil », si une pop-up Google ne se referme pas, ouvrez plutôt la page directement dans Safari.</p>
           <p><strong style="color:var(--cream)">Comment marche l'IA :</strong> Gemini est utilisé en priorité. S'il est indisponible (clé absente/invalide, quota épuisé), l'appli bascule automatiquement sur la clé de secours OpenRouter si elle est renseignée. Un message <span style="color:var(--gold)">↩️ Secours utilisé</span> apparaît alors sous le résultat.</p>
           <p><strong style="color:var(--cream)">Compléter les fiches existantes :</strong> le bouton "🪄 Compléter les fiches incomplètes" (plus bas) relance l'IA sur les bouteilles ayant déjà une photo mais des champs vides — jamais sur celles sans photo, pour ne rien inventer à partir du seul nom.</p>
           <p><strong style="color:var(--cream)">Si l'IA échoue :</strong> le message donne la cause précise. Les plus fréquentes — clé invalide (à revérifier ci-dessous), quota gratuit épuisé (OpenRouter sans crédit : 50 requêtes/jour tous modèles confondus, y compris les échecs — réessayez plus tard, ou achetez 10$ de crédit une fois pour passer à 1000/jour), ou restriction "Zero Data Retention" activée sur le workspace OpenRouter (à assouplir sur openrouter.ai, Guardrails → Model & Provider Access, pour les modèles gratuits). Dans tous les cas, la fiche reste utilisable en saisie manuelle.</p>
@@ -258,14 +258,13 @@
         <p id="batchEnrichStatus" class="text-[11.5px] mt-2 leading-relaxed" style="color:var(--muted)"></p>
       </div>
 
-      <!--Stocker API-->
       <div class="mb-5 p-4 rounded-xl" style="background:var(--bg-950);border:1px solid var(--line)">
         <label class="block text-[13px] font-medium mb-2" style="color:var(--gold)">Clé IA (Gemini)</label>
         <div class="flex gap-2">
           <input type="password" id="geminiKeyInput" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Clé commençant par AQ..." class="flex-1 rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-900);border:1px solid var(--line);color:var(--cream)">
           <button onclick="saveGeminiKey()" class="rounded-xl px-3 py-2 text-[13px] font-medium" style="background:var(--gold);color:var(--bg-950)">Sauver</button>
         </div>
-        <p class="text-[11px] mt-2" style="color:var(--muted)">Stockée uniquement sur cet appareil.</p>
+        <p class="text-[11px] mt-2" style="color:var(--muted)">Stockée uniquement sur cet appareil. Laissez vide et cliquez « Sauver » pour la supprimer.</p>
       </div>
 
       <div class="mb-5 p-4 rounded-xl" style="background:var(--bg-950);border:1px solid var(--line)">
@@ -338,12 +337,13 @@
     { key:'sans_alcool', label:'Sans alcool', color:'#5a8a76', emoji:'🍹' },
   ];
   const CAT_BY_KEY = Object.fromEntries(CATEGORIES.map(c => [c.key, c]));
+  const VALID_CATEGORIES = new Set(CATEGORIES.map(c => c.key));
+  const VALID_STATUSES = new Set(['En stock', 'Bientôt fini', 'Terminé']);
 
-  // Critères de dégustation adaptés à chaque famille — volontairement courts
-  // (2-4 critères) pour rester lisibles en un coup d'œil sur une carte mobile.
-  // Échelle 1 à 5 pour tous, saisie via curseur.
-  // "hint" = explication en langage courant (l'utilisateur n'est pas sommelier).
-  // "low"/"high" = ce que valent concrètement 1 et 5, pour savoir quoi noter.
+  function getCat(key){
+    return (typeof key === 'string' && Object.hasOwn(CAT_BY_KEY, key)) ? CAT_BY_KEY[key] : null;
+  }
+
   const CRITERION_INFO = {
     fruit:         { label:'Fruité',        hint:"À quel point le goût du fruit saute au nez et en bouche.", low:'discret', high:'très fruité' },
     acidite:       { label:'Acidité',       hint:"Ce côté vif qui fait saliver, comme un filet de citron.", low:'tout doux', high:'très vif' },
@@ -374,26 +374,21 @@
     sans_alcool: ['fruit', 'acidite', 'douceur', 'fraicheur'],
   };
 
-  // Critères supplémentaires propres à un type précis (badge "Type précis"),
-  // qui s'ajoutent aux critères de la catégorie plutôt que de les remplacer —
-  // ex. "Tourbé" n'a de sens que pour un whisky, pas pour un spiritueux en général.
   const EXTRA_CRITERIA_BY_SUBTYPE = [
     { match: /whisky|whiskey/, keys: ['tourbe'] },
   ];
 
   function getCriteriaFor(category, subtype){
-    const base = CRITERIA_BY_CATEGORY[category] || [];
+    const base = Object.hasOwn(CRITERIA_BY_CATEGORY, category) ? CRITERIA_BY_CATEGORY[category] : [];
     const normSub = normalize(subtype || '');
     const extras = EXTRA_CRITERIA_BY_SUBTYPE
       .filter(entry => entry.match.test(normSub))
       .flatMap(entry => entry.keys);
     return [...base, ...extras]
-      .filter((key, i, arr) => arr.indexOf(key) === i)
-      .map(key => ({ key, ...CRITERION_INFO[key] }))
-      .filter(c => c.label);
+      .filter((key, i, arr) => arr.indexOf(key) === i && Object.hasOwn(CRITERION_INFO, key))
+      .map(key => ({ key, ...CRITERION_INFO[key] }));
   }
 
-  // Un mot vaut mieux qu'un chiffre nu : "3" ne dit rien, "moyen" si.
   const SCALE_WORDS = ['', 'très faible', 'faible', 'moyen', 'élevé', 'très élevé'];
 
   function renderScoreInputs(existingScores){
@@ -402,7 +397,7 @@
     const cat = document.getElementById('catInput').value;
     const subtype = document.getElementById('subtypeInput').value;
     const criteria = getCriteriaFor(cat, subtype);
-    const scores = existingScores || {};
+    const scores = sanitizeScores(existingScores);
 
     if (!criteria.length){
       wrap.innerHTML = `<p class="text-[12.5px] leading-relaxed" style="color:var(--muted)">Choisissez d'abord une catégorie : les critères s'adaptent tout seuls (un rouge n'a pas les mêmes que le rhum 🥃).</p>`;
@@ -410,8 +405,8 @@
     }
 
     wrap.innerHTML = criteria.map(c => {
-      const has = scores[c.key] !== undefined && scores[c.key] !== null && scores[c.key] !== '';
-      const val = has ? Math.min(5, Math.max(1, parseInt(scores[c.key]) || 3)) : 3;
+      const has = Object.hasOwn(scores, c.key);
+      const val = has ? scores[c.key] : 3;
       return `
         <div class="rounded-lg px-3 py-2.5" style="background:var(--bg-900);border:1px solid var(--line)" data-criterion="${c.key}">
           <div class="flex items-baseline justify-between gap-2">
@@ -430,14 +425,12 @@
     }).join('');
   }
 
-  // Un critère ne compte que si on l'a réellement touché (ou si l'IA l'a rempli) :
-  // ça évite de noter "3 partout" par défaut et de polluer les comparaisons.
   function onScoreSlide(input){
     input.dataset.set = '1';
     const box = input.closest('[data-criterion]');
     const word = box && box.querySelector('[data-score-word]');
     if (word){
-      word.textContent = SCALE_WORDS[parseInt(input.value)] || '';
+      word.textContent = SCALE_WORDS[parseInt(input.value, 10)] || '';
       word.style.color = 'var(--gold)';
     }
   }
@@ -455,7 +448,11 @@
     if (!wrap) return {};
     const scores = {};
     wrap.querySelectorAll('input[data-score-key]').forEach(input => {
-      if (input.dataset.set === '1') scores[input.dataset.scoreKey] = parseInt(input.value) || 3;
+      if (input.dataset.set === '1'){
+        const key = input.dataset.scoreKey;
+        const n = parseInt(input.value, 10);
+        if (Object.hasOwn(CRITERION_INFO, key) && Number.isFinite(n)) scores[key] = Math.min(5, Math.max(1, n));
+      }
     });
     return scores;
   }
@@ -463,14 +460,13 @@
   function scoreBarsHtml(b){
     const criteria = getCriteriaFor(b.category, b.subtype);
     if (!criteria.length || !b.scores) return '';
-    const cat = CAT_BY_KEY[b.category];
+    const cat = getCat(b.category);
     const color = cat ? cat.color : '#c9a15a';
     const rows = criteria
-      .filter(c => b.scores[c.key])
+      .filter(c => Object.hasOwn(b.scores, c.key) && b.scores[c.key])
       .map(c => {
-        const val = Math.min(5, Math.max(1, parseInt(b.scores[c.key]) || 0));
-        // 5 segments plutôt qu'une barre continue : on lit la note d'un coup
-        // d'œil sans avoir à estimer une longueur.
+        const val = Math.min(5, Math.max(1, parseInt(b.scores[c.key], 10) || 0));
+        if (!val) return '';
         const segments = [1,2,3,4,5].map(i =>
           `<span class="flex-1 h-[6px] rounded-sm" style="background:${i <= val ? color : 'rgba(255,255,255,0.07)'}"></span>`
         ).join('');
@@ -483,7 +479,6 @@
       }).join('');
     return rows ? `<div class="flex flex-col gap-1.5 mt-2">${rows}</div>` : '';
   }
-
 
   const DISH_CHIPS = [
     { label:'🥩 Viande rouge', text:'viande rouge' },
@@ -511,17 +506,58 @@
     return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   }
 
-  // Recherche la bouteille la plus proche d'un nom donné (issu de l'IA) parmi
-  // une liste de candidats. Utilisée à la fois par l'accord IA (vérifier que
-  // les bouteilles suggérées existent bien) et par l'identification photo
-  // pour le retrait rapide. Les modèles gratuits sont plus susceptibles
-  // d'écorcher un nom ou d'en halluciner un : on exige donc une correspondance
-  // exacte (normalisée), ou à défaut une correspondance partielle d'au moins 4
-  // caractères — sans quoi un "vin" ou un "rhum" collerait à n'importe quoi. En
-  // cas de correspondance partielle multiple, on garde la plus spécifique (le
-  // nom le plus long) plutôt que la première trouvée.
+  function cleanText(val){
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string') return val.trim();
+    if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+    if (Array.isArray(val)) return val.map(cleanText).filter(Boolean).join(', ');
+    return '';
+  }
+
+  function parseBoolStrict(val){
+    if (val === true) return true;
+    if (typeof val === 'string') return val.trim().toLowerCase() === 'true';
+    return false;
+  }
+
+  function normalizeVolume(val){
+    if (val === null || val === undefined) return '';
+    const cleaned = String(val).replace(',', '.').replace(/[^\d.]/g, '');
+    const parts = cleaned.split('.');
+    if (!parts[0] && parts.length < 2) return '';
+    const normalized = parts.length > 1 ? `${parts[0] || '0'}.${parts.slice(1).join('')}` : parts[0];
+    const num = parseFloat(normalized);
+    return Number.isFinite(num) && num > 0 ? normalized : '';
+  }
+
+  function normalizeDegree(val){
+    if (val === null || val === undefined) return '';
+    const cleaned = String(val).replace(',', '.').replace(/[^\d.]/g, '');
+    const parts = cleaned.split('.');
+    if (!parts[0] && parts.length < 2) return '';
+    const normalized = parts.length > 1 ? `${parts[0] || '0'}.${parts.slice(1).join('')}` : parts[0];
+    const num = parseFloat(normalized);
+    return Number.isFinite(num) && num >= 0 && num <= 100 ? normalized : '';
+  }
+
+  function sanitizeScores(rawScores){
+    const out = {};
+    if (!rawScores || typeof rawScores !== 'object' || Array.isArray(rawScores)) return out;
+    Object.keys(rawScores).forEach(k => {
+      if (!Object.hasOwn(CRITERION_INFO, k)) return;
+      const n = parseInt(rawScores[k], 10);
+      if (Number.isFinite(n) && n >= 1 && n <= 5) out[k] = n;
+    });
+    return out;
+  }
+
+  function sanitizeImage(val){
+    if (typeof val !== 'string') return '';
+    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(val) ? val : '';
+  }
+
   function findBottleMatch(name, candidates){
-    const norm = normalize(name);
+    const norm = normalize(cleanText(name));
     if (!norm) return null;
     const exact = candidates.find(b => normalize(b.name) === norm);
     if (exact) return exact;
@@ -536,21 +572,16 @@
 
   let bottles = [];
   let activeCategory = 'Tous';
-  let onlyAlcoholFree = false; // filtre transversal, indépendant de la catégorie : une bière (ou un vin) peut être sans alcool sans perdre son type propre
-  let showFinished = false; // les bouteilles à stock terminé sont masquées par défaut ; ce bouton les fait réapparaître (grisées)
-  // Filtres à choix multiples (panneau "🔍 Filtres") : Set vide = pas de filtre
-  // sur cette facette. '' dans le Set représente explicitement "non
-  // renseigné", pour pouvoir l'inclure ou l'exclure volontairement plutôt que
-  // de l'inclure ou l'exclure implicitement dès qu'un autre filtre est actif.
+  let onlyAlcoholFree = false;
+  let showFinished = false;
   let volumeFilters = new Set();
   let subtypeFilters = new Set();
   let filterPanelOpen = false;
   let bottlesLoaded = false;
-  let modalSession = 0; // voir openModal() : protège contre une analyse IA en fond qui se termine après un changement de formulaire
-  let quickRemoveSession = 0; // même principe pour la fenêtre d'identification par photo
+  let modalSession = 0;
+  let quickRemoveSession = 0;
+  let pairingSession = 0;
 
-  // Une bouteille est "terminée" quand son stock est à 0 ou que son statut
-  // le dit explicitement (statut posé à la main avec du stock restant).
   function isFinished(b){
     return (b.qty || 0) <= 0 || b.status === 'Terminé';
   }
@@ -558,10 +589,6 @@
   // ====================================================================
   // Synchronisation Google Drive — partagée entre deux comptes Google
   // ====================================================================
-  // Note sur le mail Google "OAuth agentic" (déploiement des serveurs MCP
-  // Workspace) : cette appli n'est PAS un agent IA et n'appelle que l'API REST
-  // Drive classique. Elle n'est donc pas concernée : le client OAuth ne doit
-  // PAS être marqué "agentic" dans la console Google Cloud.
   const GOOGLE_CLIENT_ID = '713933478392-t48hq2ob74lfaf6ch9kacfm7pmc5glst.apps.googleusercontent.com';
   const GOOGLE_API_KEY = 'AIzaSyBooeTjckxK9i0xvv5gQSL4sRVa5PFr2wo';
   const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
@@ -579,53 +606,151 @@
     email: null,
     ready: false,
     signedIn: false,
+    _pendingAuth: null,
 
     init(){
       this.fileId = localStorage.getItem('driveFileId') || null;
       this.email = localStorage.getItem('driveEmail') || null;
       this.signedIn = localStorage.getItem('driveSignedIn') === '1';
-      if (!DRIVE_CONFIGURED || location.protocol === 'file:') return;
-      if (!window.google || !google.accounts || !google.accounts.oauth2) return;
+
+      // Restaure un jeton encore valide dans l'onglet courant (évite toute
+      // pop-up lors d'un rafraîchissement de page dans l'heure qui suit).
+      try {
+        const cachedTok = sessionStorage.getItem('driveAccessToken');
+        const cachedExp = parseInt(sessionStorage.getItem('driveTokenExpiry') || '0', 10);
+        if (cachedTok && cachedExp > Date.now()){
+          this.accessToken = cachedTok;
+          this.tokenExpiry = cachedExp;
+        } else {
+          this.clearCachedToken();
+        }
+      } catch(e){}
+
+      this.ensureInit();
+    },
+
+    ensureInit(){
+      if (this.ready && this.tokenClient) return true;
+      if (!DRIVE_CONFIGURED || location.protocol === 'file:') return false;
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
       try {
         this.tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: GOOGLE_CLIENT_ID,
           scope: DRIVE_SCOPE,
-          callback: () => {}
+          callback: (resp) => this._handleAuthCallback(resp),
+          error_callback: (err) => this._handleAuthError(err)
         });
         this.ready = true;
-      } catch(e){ console.error(e); this.ready = false; }
-    },
-
-    requestToken(interactive){
-      return new Promise((resolve, reject) => {
-        if (!this.ready){ reject(new Error('non initialisé')); return; }
-        this.tokenClient.callback = (resp) => {
-          if (resp.error){ reject(resp); return; }
-          this.accessToken = resp.access_token;
-          this.tokenExpiry = Date.now() + (resp.expires_in * 1000) - 60000;
-          resolve(resp);
-        };
-        const overrideConfig = { prompt: interactive ? 'consent' : '' };
-        if (this.email) overrideConfig.login_hint = this.email;
-        this.tokenClient.requestAccessToken(overrideConfig);
-      });
-    },
-
-    async ensureToken(allowInteractive){
-      if (this.accessToken && Date.now() < this.tokenExpiry) return true;
-      try { await this.requestToken(false); return true; }
-      catch(e){
-        if (allowInteractive){
-          try { await this.requestToken(true); return true; }
-          catch(e2){ return false; }
-        }
+        return true;
+      } catch(e){
+        console.error(e);
+        this.ready = false;
         return false;
       }
     },
 
+    _handleAuthCallback(resp){
+      const pending = this._pendingAuth;
+      this._pendingAuth = null;
+      if (pending && pending.timer) clearTimeout(pending.timer);
+      try { window.focus(); } catch(e){}
+      if (!pending) return;
+      if (!resp || resp.error || !resp.access_token){
+        pending.reject(resp || { error: 'no_token' });
+        return;
+      }
+      this.accessToken = resp.access_token;
+      this.tokenExpiry = Date.now() + (resp.expires_in * 1000) - 60000;
+      try {
+        sessionStorage.setItem('driveAccessToken', this.accessToken);
+        sessionStorage.setItem('driveTokenExpiry', String(this.tokenExpiry));
+      } catch(e){}
+      pending.resolve(resp);
+    },
+
+    _handleAuthError(err){
+      const pending = this._pendingAuth;
+      this._pendingAuth = null;
+      if (pending && pending.timer) clearTimeout(pending.timer);
+      try { window.focus(); } catch(e){}
+      if (!pending) return;
+      pending.reject(err || { type: 'unknown' });
+    },
+
+    hasValidToken(){
+      return !!(this.accessToken && Date.now() < this.tokenExpiry);
+    },
+
+    clearCachedToken(){
+      this.accessToken = null;
+      this.tokenExpiry = 0;
+      try {
+        sessionStorage.removeItem('driveAccessToken');
+        sessionStorage.removeItem('driveTokenExpiry');
+      } catch(e){}
+    },
+
+    // IMPORTANT : prompt '' n'empêche pas Google Identity Services d'ouvrir
+    // une fenêtre sur mobile/Safari si le navigateur ne renvoie pas le cookie.
+    // On n'appelle donc requestToken() QUE depuis un clic explicite.
+    requestToken(promptMode){
+      if (!this.ensureInit()){
+        return Promise.reject({ type: 'not_initialized', message: 'Service Google non chargé' });
+      }
+      if (this._pendingAuth) return this._pendingAuth.promise;
+
+      let resolveFn, rejectFn;
+      const promise = new Promise((resolve, reject) => {
+        resolveFn = resolve;
+        rejectFn = reject;
+      });
+      const timer = setTimeout(() => {
+        if (this._pendingAuth && this._pendingAuth.promise === promise){
+          this._pendingAuth = null;
+          rejectFn({ type: 'timeout', message: 'Délai dépassé — fenêtre fermée ou bloquée' });
+        }
+      }, 120000);
+
+      this._pendingAuth = { promise, resolve: resolveFn, reject: rejectFn, timer };
+
+      const overrideConfig = { prompt: promptMode !== undefined ? promptMode : '' };
+      if (this.email) overrideConfig.login_hint = this.email;
+
+      try {
+        this.tokenClient.requestAccessToken(overrideConfig);
+      } catch(e){
+        clearTimeout(timer);
+        this._pendingAuth = null;
+        return Promise.reject(e);
+      }
+      return promise;
+    },
+
+    // Doit rester synchrone jusqu'à requestToken() pour préserver le geste
+    // utilisateur (clic) sur Safari/iOS.
+    ensureToken(allowInteractive, forceConsent){
+      if (this.hasValidToken()) return Promise.resolve(true);
+      if (!allowInteractive) return Promise.resolve(false);
+      const mode = forceConsent ? 'consent' : (this.signedIn ? '' : 'consent');
+      return this.requestToken(mode).then(
+        () => true,
+        (err) => {
+          console.warn('Authentification Google interrompue', err);
+          if (err && err.type === 'popup_failed_to_open'){
+            showToast('Fenêtre Google bloquée — autorisez les pop-ups ou ouvrez dans Safari', 'error');
+          }
+          return false;
+        }
+      );
+    },
+
+    isStandalonePWA(){
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    },
+
     disconnect(){
       this.signedIn = false;
-      this.accessToken = null;
+      this.clearCachedToken();
       this.fileId = null;
       this.email = null;
       localStorage.removeItem('driveSignedIn');
@@ -639,16 +764,34 @@
     },
 
     async fetchProfile(){
+      if (!this.hasValidToken()) return;
       try {
-        const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers:{ Authorization:'Bearer ' + this.accessToken } });
-        if (r.ok){ const j = await r.json(); this.email = j.email || null; localStorage.setItem('driveEmail', this.email || ''); }
+        // /drive/v3/about fonctionne directement avec le scope drive, sans
+        // nécessiter de scope userinfo/email supplémentaire.
+        const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+          headers:{ Authorization:'Bearer ' + this.accessToken }
+        });
+        if (r.ok){
+          const j = await r.json();
+          const email = j && j.user && j.user.emailAddress ? j.user.emailAddress : null;
+          if (email){
+            this.email = email;
+            localStorage.setItem('driveEmail', email);
+          }
+        }
       } catch(e){}
     },
 
     async verifyFile(fileId){
+      if (!this.hasValidToken()) return false;
       try {
-        const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=id`, { headers:{ Authorization:'Bearer ' + this.accessToken } });
-        return r.ok;
+        const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,trashed`, {
+          headers:{ Authorization:'Bearer ' + this.accessToken }
+        });
+        if (r.status === 401){ this.clearCachedToken(); return false; }
+        if (!r.ok) return false;
+        const j = await r.json();
+        return !!(j && j.id && !j.trashed);
       } catch(e){ return false; }
     },
 
@@ -663,39 +806,64 @@
         headers: { Authorization: 'Bearer ' + this.accessToken, 'Content-Type': `multipart/related; boundary=${boundary}` },
         body
       });
+      if (res.status === 401) this.clearCachedToken();
       const json = await res.json();
       if (!res.ok) throw new Error(json && json.error ? json.error.message : 'création impossible');
       return json.id;
     },
 
+    // Retourne explicitement { ok, data, status } afin de ne jamais écraser le
+    // fichier distant avec [] si la lecture réseau échoue.
     async pull(){
-      const ok = await this.ensureToken();
-      if (!ok || !this.fileId) return null;
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${this.fileId}?alt=media`, { headers:{ Authorization:'Bearer ' + this.accessToken } });
-      if (!res.ok) return null;
-      try { return await res.json(); } catch(e){ return null; }
+      if (!this.hasValidToken() || !this.fileId) return { ok: false, reason: 'auth' };
+      try {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(this.fileId)}?alt=media`, {
+          headers:{ Authorization:'Bearer ' + this.accessToken }
+        });
+        if (res.status === 401){
+          this.clearCachedToken();
+          return { ok: false, status: 401, reason: 'auth' };
+        }
+        if (!res.ok) return { ok: false, status: res.status, reason: 'http' };
+        const text = await res.text();
+        if (!text.trim()) return { ok: true, data: { bottles: [] } };
+        const parsed = JSON.parse(text);
+        if (!parsed || !Array.isArray(parsed.bottles)){
+          return { ok: false, reason: 'format' };
+        }
+        return { ok: true, data: parsed };
+      } catch(e){
+        console.error('Drive.pull failed', e);
+        return { ok: false, reason: 'network' };
+      }
     },
 
     async push(payload){
-      const ok = await this.ensureToken();
-      if (!ok || !this.fileId) return false;
-      const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${this.fileId}?uploadType=media`, {
-        method: 'PATCH',
-        headers: { Authorization: 'Bearer ' + this.accessToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      return res.ok;
+      if (!this.hasValidToken() || !this.fileId) return false;
+      try {
+        const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(this.fileId)}?uploadType=media`, {
+          method: 'PATCH',
+          headers: { Authorization: 'Bearer ' + this.accessToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 401){ this.clearCachedToken(); return false; }
+        return res.ok;
+      } catch(e){
+        console.error('Drive.push failed', e);
+        return false;
+      }
     },
 
     async shareWithEmail(email){
       const ok = await this.ensureToken(true);
       if (!ok || !this.fileId) return false;
       try {
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${this.fileId}/permissions?sendNotificationEmail=true`, {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(this.fileId)}/permissions?sendNotificationEmail=true`, {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + this.accessToken, 'Content-Type': 'application/json' },
           body: JSON.stringify({ role: 'writer', type: 'user', emailAddress: email })
         });
+        if (res.status === 401) this.clearCachedToken();
         return res.ok;
       } catch(e){ console.error(e); return false; }
     }
@@ -703,29 +871,37 @@
 
   const TOMBSTONE_TTL_MS = 1000 * 60 * 60 * 24 * 180;
 
-  // BUG DE SÉCURITÉ CORRIGÉ : id/qty sont insérés tels quels dans des
-  // attributs onclick="...(${b.id})" et du contenu affiché, sans
-  // échappement HTML (ça n'aurait d'ailleurs aucun sens pour un nombre en
-  // position de code JS). Si une bouteille venue de l'extérieur (fichier
-  // importé, ou synchronisation Google Drive avec quelqu'un dont le compte
-  // serait compromis) avait un id/qty qui soit une CHAÎNE plutôt qu'un
-  // nombre, elle pourrait casser hors de l'attribut et injecter du
-  // HTML/JS arbitraire. Toute bouteille externe passe donc par ici avant
-  // d'entrer dans bottles, pour garantir que ces champs sont de vrais
-  // nombres finis quelle que soit la source.
   function sanitizeBottle(b){
     if (!b || typeof b !== 'object') return null;
     let id = typeof b.id === 'number' && Number.isFinite(b.id) ? b.id : parseInt(b.id, 10);
     if (!Number.isFinite(id)) id = Math.round(Date.now() + Math.random() * 100000);
     let qty = typeof b.qty === 'number' && Number.isFinite(b.qty) ? b.qty : parseInt(b.qty, 10);
     qty = Number.isFinite(qty) ? Math.max(0, qty) : 0;
-    let updatedAt = typeof b.updatedAt === 'number' && Number.isFinite(b.updatedAt) ? b.updatedAt : Date.now();
-    // La contenance est stockée en nombre pur (voir le champ "cl" affiché à
-    // part dans le formulaire) — normalisation de compatibilité pour
-    // d'éventuelles bouteilles enregistrées au format texte "33cl" avant ce
-    // changement, afin que le filtre par contenance les reconnaisse aussi.
-    const volume = typeof b.volume === 'string' ? b.volume.replace(/[^\d.]/g, '') : '';
-    return { ...b, id, qty, updatedAt, volume, deleted: !!b.deleted, exceptional: !!b.exceptional, sansAlcool: !!b.sansAlcool };
+    const updatedAt = typeof b.updatedAt === 'number' && Number.isFinite(b.updatedAt) ? b.updatedAt : Date.now();
+    const category = VALID_CATEGORIES.has(b.category) ? b.category : 'rouge';
+    const rawStatus = cleanText(b.status);
+    let status = VALID_STATUSES.has(rawStatus) ? rawStatus : (qty > 0 ? 'En stock' : 'Terminé');
+    if (qty === 0) status = 'Terminé';
+    return {
+      ...b,
+      id,
+      qty,
+      updatedAt,
+      category,
+      status,
+      name: cleanText(b.name),
+      subtype: cleanText(b.subtype),
+      detail: cleanText(b.detail),
+      price: cleanText(b.price),
+      notes: cleanText(b.notes),
+      volume: normalizeVolume(b.volume),
+      degree: normalizeDegree(b.degree),
+      scores: sanitizeScores(b.scores),
+      image: sanitizeImage(b.image),
+      deleted: !!b.deleted,
+      exceptional: !!b.exceptional,
+      sansAlcool: parseBoolStrict(b.sansAlcool)
+    };
   }
 
   function sanitizeBottleList(list){
@@ -761,11 +937,6 @@
     return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  // La contenance est stockée en cl pour rester simple et cohérente à la
-  // saisie (un seul champ numérique), mais l'affichage passe en litres à
-  // partir de 100cl : "150cl" est moins lisible que "1,5L" pour un magnum.
-  // La virgule (et non le point) suit la convention française déjà utilisée
-  // partout ailleurs dans l'appli.
   function formatVolume(v){
     if (!v) return '';
     const num = parseFloat(v);
@@ -779,16 +950,8 @@
   }
 
   // ==========================================================================
-  // Extraction/réparation JSON "best effort" — utilisée par les DEUX
-  // fournisseurs (Gemini et OpenRouter) : plutôt que d'abandonner dès que la
-  // réponse n'est pas un JSON strictement valide, on tente de récupérer un
-  // maximum d'informations réellement générées avant de renoncer.
+  // Extraction/réparation JSON "best effort"
   // ==========================================================================
-
-  // Repère la première accolade puis compte la profondeur (en ignorant les
-  // accolades à l'intérieur des chaînes) pour isoler exactement l'objet JSON,
-  // même s'il y a du texte avant ou après (contrairement à une regex gloutonne
-  // {[\s\S]*}, qui échoue dès qu'il y a du texte après l'objet).
   function extractBalancedJson(text){
     const start = text.indexOf('{');
     if (start === -1) return null;
@@ -808,13 +971,9 @@
         if (depth === 0) return text.slice(start, i + 1);
       }
     }
-    return null; // aucune accolade fermante correspondante : réponse tronquée
+    return null;
   }
 
-  // Repère, à la profondeur 1 (juste à l'intérieur de l'accolade racine), la
-  // dernière virgule séparant deux champs complets. Utile pour retirer le
-  // tout dernier champ resté incomplet après une coupure, en ne gardant que
-  // les champs déjà entièrement générés avant lui.
   function findLastTopLevelComma(text){
     let depth = 0, inString = false, escape = false, lastComma = -1;
     for (let i = 0; i < text.length; i++){
@@ -833,13 +992,6 @@
     return lastComma;
   }
 
-  // Referme proprement un JSON coupé net en fin de flux (le cas le plus
-  // fréquent : un modèle gratuit qui atteint sa limite de tokens en plein
-  // milieu d'une valeur) : referme la chaîne restée ouverte, retire une
-  // virgule/deux-points traînant en toute fin, puis referme les
-  // accolades/crochets encore ouverts dans l'ordre inverse d'ouverture. Ne
-  // corrige pas un JSON mal formé ailleurs qu'à la toute fin (guillemet ou
-  // virgule manquant au milieu) — seulement une coupure nette.
   function repairTruncatedJson(text){
     let out = text;
     const stack = [];
@@ -856,17 +1008,13 @@
       if (ch === '{' || ch === '[') stack.push(ch);
       else if (ch === '}' || ch === ']') stack.pop();
     }
-    if (!stack.length && !inString) return null; // déjà complet (ou coupure non reconnaissable)
+    if (!stack.length && !inString) return null;
     if (inString) out += '"';
     out = out.replace(/,\s*$/, '').replace(/:\s*$/, ':null');
     for (let i = stack.length - 1; i >= 0; i--) out += stack[i] === '{' ? '}' : ']';
     return out;
   }
 
-  // Point d'entrée unique : essaie un parse direct, puis une extraction de
-  // l'objet complet s'il est noyé dans du texte, puis une réparation de
-  // coupure, puis (en dernier recours) retire le tout dernier champ resté
-  // incomplet et referme à partir de là. Retourne l'objet obtenu ou null.
   function parseAIJsonResponse(rawText){
     const cleaned = (rawText || '').trim().replace(/```json/gi, '').replace(/```/g, '').trim();
     try { return JSON.parse(cleaned); } catch(e){}
@@ -896,9 +1044,6 @@
     return null;
   }
 
-  // Message flottant. Un 3e paramètre optionnel { label, fn } ajoute un bouton
-  // d'action (ex. "Annuler") : dans ce cas le message reste plus longtemps et
-  // devient cliquable ; sans action il reste purement informatif.
   function showToast(msg, type, action){
     let t = document.getElementById('toast');
     if (!t){ t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
@@ -907,7 +1052,7 @@
     t.style.padding = '10px 18px'; t.style.borderRadius = '999px'; t.style.fontSize = '13px'; t.style.fontWeight = '500';
     t.style.zIndex = '200'; t.style.transition = 'opacity .3s'; t.style.boxShadow = '0 10px 30px rgba(0,0,0,.4)';
     t.style.maxWidth = '92vw';
-    t.style.pointerEvents = action ? 'auto' : 'none'; // sans action : purement informatif, ne doit jamais intercepter un clic destiné à un élément en dessous
+    t.style.pointerEvents = action ? 'auto' : 'none';
     t.style.background = type === 'error' ? '#9f2d3f' : '#3f6b52';
     t.style.color = '#f2ece2';
     t.style.opacity = '1';
@@ -925,13 +1070,18 @@
       t.appendChild(btn);
     }
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.style.opacity = '0'; t.style.pointerEvents = 'none'; }, action ? 5000 : 1900);
+    t._timer = setTimeout(() => { t.style.opacity = '0'; t.style.pointerEvents = 'none'; }, action ? 5000 : 2500);
   }
 
   async function boot(){
     Drive.init();
     renderCategoryOptions();
     renderDishChips();
+
+    const savedKey = localStorage.getItem('gemini_api_key');
+    if (savedKey) document.getElementById('geminiKeyInput').value = savedKey;
+    const savedBackupKey = localStorage.getItem('openrouter_api_key');
+    if (savedBackupKey) document.getElementById('openrouterKeyInput').value = savedBackupKey;
 
     let raw = null;
     try { raw = localStorage.getItem('bottles'); } catch(e){}
@@ -942,22 +1092,37 @@
     updateStorageIndicator();
     renderApp();
 
-    if (Drive.signedIn && Drive.fileId){
+    // Au démarrage, on ne synchronise automatiquement QUE si un jeton est déjà
+    // présent et valide en mémoire/sessionStorage — jamais d'ouverture de
+    // pop-up Google surprise au chargement.
+    if (Drive.signedIn && Drive.fileId && Drive.hasValidToken()){
       await syncNow(false);
     }
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible'){
+      updateStorageIndicator();
+    }
+  });
+
   function updateStorageIndicator(){
     const el = document.getElementById('storageIndicator');
     const explain = document.getElementById('storageExplain');
+    if (!el) return;
     if (Drive.signedIn && Drive.fileId){
-      el.innerHTML = `<span style="color:#c9a15a">●</span> Cave partagée synchronisée${Drive.email ? ' ('+esc(Drive.email)+')' : ''}`;
+      if (Drive.hasValidToken()){
+        el.innerHTML = `<span><span style="color:#c9a15a">●</span> Cave partagée synchronisée${Drive.email ? ' ('+esc(Drive.email)+')' : ''}</span>`;
+      } else {
+        el.innerHTML = `<span><span style="color:#c9a15a">●</span> Sync Google en pause${Drive.email ? ' ('+esc(Drive.email)+')' : ''}</span>` +
+          `<button type="button" onclick="reconnectDrive()" class="underline font-medium" style="color:var(--gold)">Reconnecter</button>`;
+      }
       if (explain) explain.textContent = "Votre cave est enregistrée dans un fichier Google Drive que vous pouvez partager avec une autre personne. Chacun retrouve et modifie la même liste depuis son propre compte Google.";
     } else if (Drive.signedIn){
-      el.innerHTML = '<span style="color:#c9a15a">●</span> Connecté à Google — aucune cave liée';
+      el.innerHTML = '<span><span style="color:#c9a15a">●</span> Connecté à Google — aucune cave liée</span>';
       if (explain) explain.textContent = "Vous êtes connecté à Google mais aucune cave partagée n'est encore liée. Créez-en une, ou rejoignez celle que quelqu'un vous a partagée.";
     } else {
-      el.innerHTML = '<span style="color:#a89a8d">●</span> Sauvegardé sur cet appareil uniquement';
+      el.innerHTML = '<span><span style="color:#a89a8d">●</span> Sauvegardé sur cet appareil uniquement</span>';
       if (explain) explain.textContent = "Votre cave est enregistrée uniquement dans ce navigateur. Connectez Google Drive (bouton ci-dessous) pour la partager entre plusieurs comptes, ou exportez/importez une sauvegarde manuellement.";
     }
   }
@@ -969,7 +1134,7 @@
     const el = document.getElementById('storageIndicator');
     if (!el) return;
     if (active){
-      el.innerHTML = '<span class="loader" style="width:9px;height:9px;display:inline-block;vertical-align:-1px;margin-right:6px"></span> Synchronisation…';
+      el.innerHTML = '<span><span class="loader" style="width:9px;height:9px;display:inline-block;vertical-align:-1px;margin-right:6px"></span> Synchronisation…</span>';
     } else {
       updateStorageIndicator();
     }
@@ -985,16 +1150,29 @@
     try {
       const ok = await Drive.ensureToken(!!opts.interactive);
       if (!ok){
-        if (opts.notify) showToast('Reconnexion Google requise', 'error');
+        if (opts.notify && opts.interactive) showToast('Connexion Google requise', 'error');
+        else if (opts.notify && !opts.interactive) showToast('Sauvegardé en local — cliquez « Reconnecter » pour synchroniser');
       } else {
-        const remote = await Drive.pull();
-        const remoteList = (remote && Array.isArray(remote.bottles)) ? remote.bottles : [];
-        bottles = mergeBottles(bottles, remoteList);
-        persistLocal();
-        renderApp();
-        success = await Drive.push({ bottles });
-        if (!success && opts.notify) showToast('Google Drive indisponible — sauvegardé sur cet appareil', 'error');
-        else if (success && opts.notify) showToast('Cave synchronisée');
+        const pullResult = await Drive.pull();
+        if (!pullResult.ok){
+          // CRITIQUE : on ne pousse JAMAIS si la lecture distante a échoué,
+          // pour éviter d'écraser les modifications de l'autre compte.
+          if (opts.notify){
+            showToast(
+              pullResult.reason === 'auth'
+                ? 'Session Google expirée — cliquez « Reconnecter »'
+                : 'Google Drive illisible — sauvegardé en local (distant préservé)',
+              'error'
+            );
+          }
+        } else {
+          bottles = mergeBottles(bottles, pullResult.data.bottles);
+          persistLocal();
+          renderApp();
+          success = await Drive.push({ bottles });
+          if (!success && opts.notify) showToast('Google Drive indisponible — sauvegardé sur cet appareil', 'error');
+          else if (success && opts.notify) showToast('Cave synchronisée');
+        }
       }
     } catch(e){
       console.error(e);
@@ -1017,7 +1195,41 @@
     await performDriveSync({ interactive: !!manual, notify: !!manual });
   }
 
-  async function connectDrive(){
+  function reconnectDrive(){
+    if (location.protocol === 'file:'){
+      showToast('Hébergez cette page en https pour activer Drive', 'error');
+      return;
+    }
+    if (!DRIVE_CONFIGURED){
+      showToast('Configurez d\'abord votre Client ID Google', 'error');
+      return;
+    }
+    // Appel synchrone directement dans le clic utilisateur (essentiel sur Safari/iOS).
+    Drive.requestToken(Drive.email ? '' : 'consent')
+      .then(async () => {
+        Drive.signedIn = true;
+        localStorage.setItem('driveSignedIn', '1');
+        if (!Drive.email) await Drive.fetchProfile();
+        if (Drive.fileId){
+          const stillValid = await Drive.verifyFile(Drive.fileId);
+          if (!stillValid) Drive.unlinkFile();
+        }
+        if (Drive.fileId) await syncNow(true);
+        else updateStorageIndicator();
+        renderHelpDriveSection();
+      })
+      .catch((err) => {
+        console.warn('Reconnexion Google annulée ou bloquée', err);
+        if (err && err.type === 'popup_failed_to_open'){
+          showToast('Fenêtre Google bloquée — autorisez les pop-ups ou ouvrez dans Safari', 'error');
+        } else {
+          showToast('Reconnexion Google annulée', 'error');
+        }
+        updateStorageIndicator();
+      });
+  }
+
+  function connectDrive(){
     if (location.protocol === 'file:'){
       showToast('Hébergez cette page en https pour activer Drive (voir le guide)', 'error');
       return;
@@ -1026,28 +1238,35 @@
       showToast('Configurez d\'abord votre Client ID Google (voir le guide)', 'error');
       return;
     }
-    if (!Drive.ready){
+    if (!Drive.ensureInit()){
       showToast('Service Google indisponible pour le moment', 'error');
       return;
     }
-    try {
-      await Drive.requestToken(true);
-      Drive.signedIn = true;
-      localStorage.setItem('driveSignedIn', '1');
-      await Drive.fetchProfile();
-      if (Drive.fileId){
-        const stillValid = await Drive.verifyFile(Drive.fileId);
-        if (!stillValid) Drive.unlinkFile();
-      }
-      if (Drive.fileId){
-        await syncNow(true);
-      } else {
-        updateStorageIndicator();
-      }
-      renderHelpDriveSection();
-    } catch(e){
-      showToast('Connexion Google annulée', 'error');
-    }
+    // Appel synchrone dans le clic utilisateur.
+    Drive.requestToken('consent')
+      .then(async () => {
+        Drive.signedIn = true;
+        localStorage.setItem('driveSignedIn', '1');
+        await Drive.fetchProfile();
+        if (Drive.fileId){
+          const stillValid = await Drive.verifyFile(Drive.fileId);
+          if (!stillValid) Drive.unlinkFile();
+        }
+        if (Drive.fileId){
+          await syncNow(true);
+        } else {
+          updateStorageIndicator();
+        }
+        renderHelpDriveSection();
+      })
+      .catch((err) => {
+        console.warn('Connexion Google annulée ou bloquée', err);
+        if (err && err.type === 'popup_failed_to_open'){
+          showToast('Fenêtre Google bloquée — autorisez les pop-ups ou ouvrez dans Safari', 'error');
+        } else {
+          showToast('Connexion Google annulée', 'error');
+        }
+      });
   }
 
   function disconnectDrive(){
@@ -1095,10 +1314,12 @@
       showToast('Clé API Google Picker non configurée (voir le guide)', 'error');
       return;
     }
-    const loaded = await loadPicker();
-    if (!loaded){ showToast('Google Picker indisponible (vérifiez votre connexion)', 'error'); return; }
+    // IMPORTANT : obtenir le jeton AVANT tout await (sinon Safari/iOS bloque
+    // la pop-up OAuth car le geste utilisateur est perdu après un await).
     const ok = await Drive.ensureToken(true);
     if (!ok){ showToast('Connexion Google requise', 'error'); return; }
+    const loaded = await loadPicker();
+    if (!loaded){ showToast('Google Picker indisponible (vérifiez votre connexion)', 'error'); return; }
     const view = new google.picker.DocsView(google.picker.ViewId.DOCS)
       .setIncludeFolders(false)
       .setOwnedByMe(false)
@@ -1168,12 +1389,16 @@
       </div>`;
       return;
     }
+    const pwaTip = Drive.isStandalonePWA()
+      ? `<p class="text-[11px] mt-2 leading-relaxed" style="color:var(--muted)">💡 En mode « écran d'accueil », si la fenêtre Google ne revient pas sur l'appli, ouvrez l'adresse directement dans Safari.</p>`
+      : '';
     if (!Drive.signedIn){
       el.innerHTML = `
         <button onclick="connectDrive()" class="w-full flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-[14px] font-medium" style="background:var(--gold);color:var(--bg-950)">
           Connecter Google Drive
         </button>
         <p class="text-[11.5px] mt-1.5" style="color:var(--muted)">Gratuit — vous pourrez ensuite créer votre cave ou rejoindre celle de votre conjointe.</p>
+        ${pwaTip}
       `;
       return;
     }
@@ -1194,17 +1419,20 @@
             <button onclick="joinSharedCaveManual()" class="rounded-xl px-3 py-2 text-[13px] font-medium" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">Rejoindre</button>
           </div>
         </div>
+        ${pwaTip}
       `;
       return;
     }
+    const tokenOk = Drive.hasValidToken();
     el.innerHTML = `
       <div class="flex items-center justify-between rounded-xl px-4 py-3 mb-2" style="background:var(--bg-950);border:1px solid var(--line)">
         <div class="min-w-0">
           <p class="text-[14px] font-medium">Cave partagée liée</p>
-          <p class="text-[12px] truncate" style="color:var(--muted)">${esc(Drive.email || '')}</p>
+          <p class="text-[12px] truncate" style="color:var(--muted)">${esc(Drive.email || '')}${tokenOk ? '' : ' — session expirée'}</p>
         </div>
-        <span style="color:#7fbf9c">●</span>
+        <span style="color:${tokenOk ? '#7fbf9c' : '#c9a15a'}">●</span>
       </div>
+      ${tokenOk ? '' : `<button onclick="reconnectDrive()" class="w-full mb-2 rounded-xl px-4 py-2.5 text-[13.5px] font-medium" style="background:var(--gold);color:var(--bg-950)">Reconnecter & synchroniser</button>`}
       <div class="flex gap-2 mb-2">
         <input type="email" id="shareEmailInput" placeholder="email de votre conjointe" class="flex-1 rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">
         <button onclick="shareDriveFile()" class="rounded-xl px-3 py-2 text-[13px] font-medium" style="background:var(--gold);color:var(--bg-950)">Partager</button>
@@ -1214,6 +1442,7 @@
         <button onclick="unlinkDriveFile()" class="rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--muted)">Changer de cave</button>
         <button onclick="disconnectDrive()" class="rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid rgba(159,45,63,.4);color:#e08a97">Déconnecter</button>
       </div>
+      ${pwaTip}
     `;
   }
 
@@ -1226,7 +1455,7 @@
   function renderDishChips(){
     const wrap = document.getElementById('dishChips');
     wrap.innerHTML = DISH_CHIPS.map(c => `
-      <button type="button" onclick="quickDish('${c.text}')" class="text-[12.5px] px-3 py-1.5 rounded-full transition" style="border:1px solid var(--line);color:var(--muted)">${c.label}</button>
+      <button type="button" data-text="${esc(c.text)}" onclick="quickDish(this.dataset.text)" class="text-[12.5px] px-3 py-1.5 rounded-full transition" style="border:1px solid var(--line);color:var(--muted)">${c.label}</button>
     `).join('');
   }
 
@@ -1238,6 +1467,7 @@
   let lastPairingContext = null;
 
   function suggestPairing(){
+    pairingSession++;
     const raw = document.getElementById('dishInput').value;
     const input = normalize(raw);
     const resultDiv = document.getElementById('pairingResult');
@@ -1282,7 +1512,7 @@
 
     if (matches.length > 0){
       html += `<div class="flex flex-col gap-2">` + matches.slice(0, 5).map(b => {
-        const cat = CAT_BY_KEY[b.category];
+        const cat = getCat(b.category);
         return `<div class="flex items-center justify-between rounded-lg px-3.5 py-2.5" style="background:var(--bg-950);border:1px solid var(--line)">
           <div class="flex items-center gap-2.5 min-w-0">
             <span>${cat ? cat.emoji : '🍾'}</span>
@@ -1318,21 +1548,20 @@
     if (!lastPairingContext || !lastPairingContext.inStock.length) return;
     const btn = document.getElementById('aiPairingBtn');
     const out = document.getElementById('aiPairingResult');
+    if (!btn || !out) return;
+    const session = pairingSession;
     btn.disabled = true;
     btn.innerHTML = '<span class="loader" style="width:10px;height:10px;display:inline-block;vertical-align:-1px;margin-right:6px"></span> Réflexion…';
     out.textContent = '';
     try {
-      const available = lastPairingContext.inStock.filter(b => (b.qty || 0) > 0);
+      const available = lastPairingContext.inStock.filter(b => (b.qty || 0) > 0 && !b.deleted);
       if (!available.length){
         out.innerHTML = `<span style="color:var(--muted)">Plus aucune bouteille disponible pour ce plat dans votre cave.</span>`;
         return;
       }
       const list = available.map(b => {
-        const cat = CAT_BY_KEY[b.category];
+        const cat = getCat(b.category);
         const criteria = getCriteriaFor(b.category, b.subtype);
-        // On transmet le profil de dégustation réellement saisi : un accord
-        // fondé sur "tanin 5, puissance 4" est bien plus fiable qu'un accord
-        // deviné à partir du seul nom de la bouteille.
         const profile = criteria
           .filter(c => b.scores && b.scores[c.key])
           .map(c => `${c.label} ${b.scores[c.key]}/5`)
@@ -1364,14 +1593,14 @@ Format exact :
 Champ "shoppingSuggestion" : si goodMatch est false, décris en une phrase le type de bouteille idéal à acheter pour un accord parfait (cépage, appellation ou style de vin/spiritueux — jamais une marque précise). Si goodMatch est true, mets une chaîne vide.
 
 Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"Les tanins fermes du Madiran tiennent tête au gras du canard sans l'écraser.","picks":["Château Montus"],"goodMatch":true,"shoppingSuggestion":""}`;
-      const { data: parsed, provider, model: usedModel } = await withTimeout(callAIJSON(prompt), 55000, "L'IA met trop de temps à répondre");
+      const { data: parsed, provider, model: usedModel } = await runWithAbortTimeout(
+        (signal) => callAIJSON(prompt, null, signal),
+        75000,
+        "L'IA met trop de temps à répondre"
+      );
+      if (session !== pairingSession) return;
       const rawPicks = Array.isArray(parsed.picks) ? parsed.picks.slice(0, 3) : [];
 
-      // Les modèles gratuits sont plus susceptibles d'halluciner une bouteille
-      // absente ou d'écorcher un nom. On ne fait donc confiance qu'à ce qu'on
-      // peut rattacher à une bouteille RÉELLE de la cave, et on exige au moins
-      // 4 caractères avant d'autoriser un rapprochement approximatif — sans
-      // quoi un "vin" ou un "rhum" collerait à n'importe quoi.
       const seen = new Set();
       const pickedBottles = [];
       let unmatched = 0;
@@ -1385,10 +1614,10 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       const fallbackNote = provider === 'openrouter'
         ? `<p class="text-[11px] mb-1.5" style="color:var(--muted)">↩️ Secours utilisé (${esc(usedModel)}) — Gemini indisponible pour cette suggestion.</p>`
         : '';
-      let html = `${fallbackNote}<p style="color:var(--gold)">${esc(parsed.reason || '')}</p>`;
+      let html = `${fallbackNote}<p style="color:var(--gold)">${esc(cleanText(parsed.reason))}</p>`;
       if (pickedBottles.length){
         html += `<div class="flex flex-col gap-2 mt-2">` + pickedBottles.map((b, i) => {
-          const cat = CAT_BY_KEY[b.category];
+          const cat = getCat(b.category);
           return `<div class="flex items-center gap-2.5 rounded-lg px-3.5 py-2.5" style="background:var(--bg-950);border:1px solid var(--gold)">
             <span class="text-[15px] shrink-0">${rankIcons[i] || '•'}</span>
             <span class="shrink-0">${cat ? cat.emoji : '🍾'}</span>
@@ -1403,9 +1632,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
           </div>`;
         }).join('') + `</div>`;
       } else if (rawPicks.length){
-        // L'IA a répondu, mais aucune de ses suggestions ne correspond à une
-        // bouteille de la cave : on ne les affiche surtout pas comme si vous
-        // les possédiez.
         html += `<p class="mt-2 text-[12.5px] leading-relaxed" style="color:var(--muted)">L'IA a proposé des bouteilles qui ne figurent pas dans votre cave — suggestion ignorée. Fiez-vous à la liste ci-dessus.</p>`;
       }
 
@@ -1415,22 +1641,23 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
 
       if (parsed.goodMatch === false && parsed.shoppingSuggestion){
         html += `<div class="mt-3 pt-3" style="border-top:1px dashed var(--line)">
-          <p class="text-[12.5px] leading-relaxed" style="color:var(--muted)">🛒 <strong style="color:var(--gold)">Aucun accord vraiment idéal en stock.</strong> Pour un accompagnement parfait, pensez à ajouter à votre cave : ${esc(parsed.shoppingSuggestion)}</p>
+          <p class="text-[12.5px] leading-relaxed" style="color:var(--muted)">🛒 <strong style="color:var(--gold)">Aucun accord vraiment idéal en stock.</strong> Pour un accompagnement parfait, pensez à ajouter à votre cave : ${esc(cleanText(parsed.shoppingSuggestion))}</p>
         </div>`;
       }
 
       out.innerHTML = html;
     } catch(e){
+      if (session !== pairingSession) return;
       console.error(e);
       out.innerHTML = `<span style="color:#e08a97">IA momentanément indisponible (${esc(e.message || 'erreur')}) — la suggestion ci-dessus reste valable.</span>`;
     } finally {
-      btn.disabled = false;
-      btn.textContent = "🍷 Affiner avec l'IA";
+      if (session === pairingSession){
+        btn.disabled = false;
+        btn.textContent = "🍷 Affiner avec l'IA";
+      }
     }
   }
 
-  // Retire 1 bouteille du stock depuis une carte de suggestion, avec demande
-  // de confirmation pour éviter un clic malheureux.
   async function markBottleUsedFromSuggestion(id, btnEl){
     const b = bottles.find(x => x.id === id);
     if (!b){ if (btnEl){ btnEl.disabled = true; btnEl.textContent = '—'; } return; }
@@ -1442,8 +1669,9 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     await adjustQty(id, -1);
     showToast(`« ${b.name} » servie — stock mis à jour`);
     if (btnEl){
-      btnEl.textContent = `✅ Servie (×${b.qty})`;
-      btnEl.style.opacity = '0.65';
+      btnEl.textContent = b.qty > 0 ? `✅ ×${b.qty}` : '✅ Épuisée';
+      btnEl.disabled = b.qty <= 0;
+      btnEl.style.opacity = b.qty > 0 ? '1' : '0.6';
     }
   }
 
@@ -1456,7 +1684,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     const chipKeys = ['Tous', ...CATEGORIES.map(c => c.key)];
     filters.innerHTML = chipKeys.map(key => {
       const isAll = key === 'Tous';
-      const cat = isAll ? null : CAT_BY_KEY[key];
+      const cat = isAll ? null : getCat(key);
       const label = isAll ? 'Tous' : `${cat.emoji} ${cat.label}`;
       const active = activeCategory === key;
       const style = active
@@ -1479,7 +1707,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       const finishedStyle = showFinished
         ? 'background:var(--gold);color:var(--bg-950);border:1px solid var(--gold)'
         : 'background:var(--bg-900);color:var(--muted);border:1px solid var(--line)';
-      // Le bouton n'apparaît que s'il y a quelque chose à montrer (ou à re-masquer).
       const finishedBtn = (finishedTotal > 0 || showFinished)
         ? `<button onclick="toggleShowFinished()" class="px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition" style="${finishedStyle}">${showFinished ? '🙈 Masquer les terminées' : `👁️ Afficher les terminées (${finishedTotal})`}</button>`
         : '';
@@ -1490,7 +1717,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       `;
     }
     renderFilterPanel();
-
 
     if (!bottlesLoaded){
       list.innerHTML = '';
@@ -1511,7 +1737,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       return;
     }
 
-    // Filtres "de recherche" (catégorie, sans alcool, contenance, type, texte)…
     const matchingFilters = visibleBottles().filter(b => {
       const mCat = activeCategory === 'Tous' || b.category === activeCategory;
       const mAlcoolFree = !onlyAlcoholFree || b.sansAlcool;
@@ -1521,9 +1746,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       const mSearch = !search || hay.includes(search);
       return mCat && mAlcoolFree && mVolume && mSubtype && mSearch;
     });
-    // …puis masquage des terminées par défaut. On garde le décompte de celles
-    // qui sont masquées pour pouvoir l'expliquer plutôt que d'afficher un
-    // "rien ne correspond" trompeur quand elles sont les seules à correspondre.
     const filtered = showFinished ? matchingFilters : matchingFilters.filter(b => !isFinished(b));
     const hiddenFinishedCount = matchingFilters.length - filtered.length;
 
@@ -1544,11 +1766,11 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     empty.classList.add('hidden');
 
     list.innerHTML = filtered.map(b => {
-      const cat = CAT_BY_KEY[b.category] || { color: '#a89a8d', emoji: '🍾', label: '' };
+      const cat = getCat(b.category) || { color: '#a89a8d', emoji: '🍾', label: '' };
       let statusStyle = 'background:rgba(63,107,82,.18);color:#7fbf9c';
       if (b.status === 'Bientôt fini') statusStyle = 'background:rgba(201,161,90,.18);color:#c9a15a';
       if (b.status === 'Terminé') statusStyle = 'background:rgba(159,45,63,.18);color:#e08a97';
-      const dim = isFinished(b) ? ';opacity:.55' : ''; // visible seulement quand on a demandé à voir les terminées
+      const dim = isFinished(b) ? ';opacity:.55' : '';
 
       return `
         <div class="flex items-center gap-3.5 rounded-xl px-4 py-3.5 transition-colors" style="background:var(--bg-900);border-left:4px solid ${cat.color}${dim}">
@@ -1593,19 +1815,13 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
 
   function setCategory(cat){
     activeCategory = cat;
-    // Les options du panneau (contenance/type) sont propres à la catégorie
-    // affichée : les garder actives en changeant de catégorie mènerait à une
-    // liste vide sans que la case cochée qui en est la cause reste visible
-    // (elle disparaît du panneau, recalculé pour la nouvelle catégorie).
     volumeFilters.clear();
     subtypeFilters.clear();
     renderApp();
   }
 
   function toggleAlcoholFreeFilter(){ onlyAlcoholFree = !onlyAlcoholFree; renderApp(); }
-
   function toggleShowFinished(){ showFinished = !showFinished; renderApp(); }
-
   function toggleFilterPanel(){ filterPanelOpen = !filterPanelOpen; renderApp(); }
 
   function toggleVolumeFilter(v){
@@ -1624,11 +1840,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     renderApp();
   }
 
-  // Chip à bascule pour le panneau de filtres — la valeur réelle passe par un
-  // attribut data-* plutôt que d'être insérée dans le code onclick : un type
-  // précis ou une contenance peuvent contenir une apostrophe (ex. un nom avec
-  // accent typographique), ce qui casserait un onclick="fn('${valeur}')"
-  // construit par simple interpolation de chaîne.
   function filterChipHtml(label, value, active, handler){
     const style = active
       ? 'background:var(--gold);color:var(--bg-950);border:1px solid var(--gold)'
@@ -1640,10 +1851,9 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     const panel = document.getElementById('filterPanel');
     if (!panel) return;
     panel.classList.toggle('hidden', !filterPanelOpen);
-    if (!filterPanelOpen) return; // pas besoin de recalculer le contenu d'un panneau fermé
+    if (!filterPanelOpen) return;
 
     const inCategory = visibleBottles().filter(b => activeCategory === 'Tous' || b.category === activeCategory);
-
     const volumes = [...new Set(inCategory.map(b => b.volume).filter(Boolean))]
       .sort((a, b) => (parseFloat(a) || 999) - (parseFloat(b) || 999));
     const hasEmptyVolume = inCategory.some(b => !b.volume);
@@ -1680,14 +1890,12 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     document.getElementById('searchInput').value = '';
     activeCategory = 'Tous';
     onlyAlcoholFree = false;
-    showFinished = true; // "toute la cave" inclut aussi les bouteilles terminées
+    showFinished = true;
     volumeFilters.clear();
     subtypeFilters.clear();
     renderApp();
   }
 
-  // restoreStatus : utilisé par l'annulation d'un retrait pour remettre le statut
-  // d'avant (ex. "Bientôt fini") plutôt que de toujours repasser à "En stock".
   async function adjustQty(id, delta, restoreStatus){
     const b = bottles.find(i => i.id === id);
     if (!b) return;
@@ -1698,9 +1906,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     await saveData();
   }
 
-  // Boutons − / + de la liste. Quand le dernier exemplaire est retiré, la
-  // bouteille disparaît de la liste (terminées masquées par défaut) : on le dit
-  // clairement et on propose d'annuler, au cas où ce serait un clic malheureux.
   async function stepQty(id, delta){
     const b = bottles.find(i => i.id === id);
     if (!b) return;
@@ -1725,19 +1930,19 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     showToast('Bouteille supprimée');
   }
 
+  function resetSubmitButtonState(){
+    const submitBtn = document.getElementById('submitFormBtn');
+    if (!submitBtn) return;
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = '1';
+    submitBtn.textContent = 'Enregistrer';
+  }
+
   function openModal(id){
-    // Incrémenté à chaque ouverture : si une analyse IA lancée pour un
-    // formulaire précédent (resté en fond après une fermeture, ou pour une
-    // AUTRE bouteille) se termine après coup, elle vérifie ce jeton et
-    // n'écrase plus silencieusement le formulaire actuellement affiché.
     modalSession++;
+    resetSubmitButtonState();
     document.getElementById('bottleModal').classList.remove('hidden');
-    document.getElementById('bottleModalContent').scrollTop = 0; // BUG CORRIGÉ : la fenêtre s'ouvrait à la position de défilement laissée par la dernière fois (elle n'est pas recréée, juste masquée), ce qui pouvait cacher "Nom"/"Détail" tout en haut
-    // Même cause, même remède pour les deux zones de texte redimensionnables
-    // (resize:vertical) : un glisser manuel sur UNE bouteille laisse une
-    // hauteur figée en style inline sur l'élément, qui persiste pour toutes
-    // les bouteilles suivantes puisque le champ n'est jamais recréé. On la
-    // réinitialise à chaque ouverture pour repartir de la taille par défaut (rows=3).
+    document.getElementById('bottleModalContent').scrollTop = 0;
     document.getElementById('detailInput').style.height = '';
     document.getElementById('notesInput').style.height = '';
     document.getElementById('photoCaptureInput').value = '';
@@ -1748,12 +1953,12 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       if (!b) return;
       document.getElementById('modalTitle').textContent = 'Modifier la bouteille';
       document.getElementById('bottleId').value = b.id;
-      document.getElementById('catInput').value = b.category || '';
+      document.getElementById('catInput').value = VALID_CATEGORIES.has(b.category) ? b.category : '';
       document.getElementById('nameInput').value = b.name || '';
       document.getElementById('subtypeInput').value = b.subtype || '';
       document.getElementById('detailInput').value = b.detail || '';
       document.getElementById('qtyInput').value = b.qty;
-      document.getElementById('statusInput').value = b.status;
+      document.getElementById('statusInput').value = VALID_STATUSES.has(b.status) ? b.status : (b.qty > 0 ? 'En stock' : 'Terminé');
       document.getElementById('priceInput').value = b.price || '';
       document.getElementById('notesInput').value = b.notes || '';
       document.getElementById('imageUrlInput').value = b.image || '';
@@ -1772,7 +1977,11 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     updateRetryButtonVisibility();
   }
 
-  function closeModal(){ document.getElementById('bottleModal').classList.add('hidden'); }
+  function closeModal(){
+    modalSession++;
+    document.getElementById('bottleModal').classList.add('hidden');
+    resetSubmitButtonState();
+  }
   function editBottle(id){ openModal(id); }
 
   function openHelpModal(){ renderHelpDriveSection(); updateDataSizeInfo(); document.getElementById('helpModal').classList.remove('hidden'); document.getElementById('helpModalContent').scrollTop = 0; }
@@ -1786,7 +1995,10 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     document.getElementById('quickRemoveFeedback').textContent = 'Prenez une photo nette de l\'étiquette.';
     document.getElementById('quickRemoveResult').innerHTML = '';
   }
-  function closeQuickRemoveModal(){ document.getElementById('quickRemoveModal').classList.add('hidden'); }
+  function closeQuickRemoveModal(){
+    quickRemoveSession++;
+    document.getElementById('quickRemoveModal').classList.add('hidden');
+  }
 
   function updateDataSizeInfo(){
     const el = document.getElementById('dataSizeInfo');
@@ -1805,7 +2017,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     el.textContent = msg;
   }
 
-  let bulkActionRunning = false; // évite qu'un double-clic lance deux compressions/reclassements en parallèle sur le même tableau bottles
+  let bulkActionRunning = false;
 
   async function optimizeStoredImages(){
     if (bulkActionRunning){ showToast('Une opération est déjà en cours…', 'error'); return; }
@@ -1849,13 +2061,8 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
   }
 
   // ==========================================================================
-  // Complétion en masse des fiches incomplètes — voir bouton dans la modale d'aide
+  // Complétion en masse des fiches incomplètes
   // ==========================================================================
-  // Ne traite QUE les bouteilles ayant une photo déjà enregistrée : sans
-  // photo, il n'y a rien de fiable à analyser — deviner un prix/degré/profil
-  // de dégustation à partir du seul NOM irait à l'encontre de tout le travail
-  // de fiabilisation du prompt (voir AI_LABEL_PROMPT, règle 2 : "dans le
-  // doute, on omet"). Une fiche sans photo doit être complétée à la main.
   function needsEnrichment(b){
     if (b.deleted || !b.image) return false;
     const missingDetail = !b.detail;
@@ -1868,29 +2075,33 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     return missingDetail || missingPrice || missingDegree || missingVolume || missingCriteria;
   }
 
-  // Ne remplit QUE les champs actuellement vides — ne touche jamais à une
-  // valeur déjà présente, même partielle (ex. si l'utilisateur a déjà noté 2
-  // critères sur 4, on ne les complète pas automatiquement : un remplissage
-  // partiel est souvent un choix délibéré, pas un oubli).
   function mergeEnrichmentIntoBottle(b, parsed){
     let changed = false;
-    if (!b.detail && parsed.detail){ b.detail = parsed.detail; changed = true; }
-    if (!b.price && parsed.prix){ b.price = parsed.prix; changed = true; }
-    if (!b.sansAlcool && !b.degree && parsed.degre){ b.degree = parsed.degre; changed = true; }
-    if (!b.volume && parsed.contenance){ b.volume = parsed.contenance; changed = true; }
-    if (!b.subtype && parsed.type){ b.subtype = parsed.type; changed = true; }
-    if (parsed.criteres && typeof parsed.criteres === 'object'){
-      const scores = b.scores || {};
+    const detail = cleanText(parsed.detail);
+    const price = cleanText(parsed.prix);
+    const degree = normalizeDegree(parsed.degre);
+    const volume = normalizeVolume(parsed.contenance);
+    const subtype = cleanText(parsed.type);
+    const notes = cleanText(parsed.notes);
+
+    if (!b.detail && detail){ b.detail = detail; changed = true; }
+    if (!b.price && price){ b.price = price; changed = true; }
+    if (!b.sansAlcool && !b.degree && degree){ b.degree = degree; changed = true; }
+    if (!b.volume && volume){ b.volume = volume; changed = true; }
+    if (!b.subtype && subtype){ b.subtype = subtype; changed = true; }
+    const cleanScores = sanitizeScores(parsed.criteres);
+    if (Object.keys(cleanScores).length){
+      const scores = { ...(b.scores || {}) };
       let scoresChanged = false;
-      Object.keys(parsed.criteres).forEach(key => {
+      Object.keys(cleanScores).forEach(key => {
         if (scores[key] === undefined || scores[key] === null || scores[key] === ''){
-          scores[key] = parsed.criteres[key];
+          scores[key] = cleanScores[key];
           scoresChanged = true;
         }
       });
       if (scoresChanged){ b.scores = scores; changed = true; }
     }
-    if (!b.notes && parsed.notes){ b.notes = parsed.notes; changed = true; }
+    if (!b.notes && notes){ b.notes = notes; changed = true; }
     if (changed) b.updatedAt = Date.now();
     return changed;
   }
@@ -1918,43 +2129,42 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     batchEnrichCancelled = false;
     const btn = document.getElementById('batchEnrichBtn');
     const status = document.getElementById('batchEnrichStatus');
-    const originalOnclick = 'batchEnrichBottles()';
     btn.textContent = '⏹️ Arrêter';
     btn.onclick = () => { batchEnrichCancelled = true; };
 
     let updated = 0, unchanged = 0, failed = 0, consecutiveFailures = 0, quotaStopped = false;
 
-    for (let i = 0; i < targets.length; i++){
-      if (batchEnrichCancelled) break;
-      const b = targets[i];
-      status.textContent = `Analyse de « ${b.name} » … (${i + 1}/${targets.length})`;
-      try {
-        const { data: parsed } = await withTimeout(callAIJSON(AI_LABEL_PROMPT, b.image), 65000, 'délai dépassé');
-        const changed = mergeEnrichmentIntoBottle(b, parsed);
-        if (changed){ updated++; persistLocal(); renderApp(); }
-        else unchanged++;
-        consecutiveFailures = 0;
-      } catch(e){
-        console.error(e);
-        failed++;
-        // Un message évoquant un quota épuisé (Gemini ou secours OpenRouter,
-        // journalier ou par minute) arrête tout de suite : continuer ne ferait
-        // qu'accumuler des échecs identiques pour rien. Sinon, plusieurs échecs
-        // consécutifs (réseau, tous modèles indisponibles...) déclenchent le
-        // même arrêt de sécurité, même sans le mot "quota" précisément.
-        const looksLikeQuota = /quota|épuisé|limite de/i.test((e && e.message) || '');
-        consecutiveFailures++;
-        if (looksLikeQuota || consecutiveFailures >= 3){ quotaStopped = true; break; }
+    try {
+      for (let i = 0; i < targets.length; i++){
+        if (batchEnrichCancelled) break;
+        const b = targets[i];
+        status.textContent = `Analyse de « ${b.name} » … (${i + 1}/${targets.length})`;
+        try {
+          const { data: parsed } = await runWithAbortTimeout(
+            (signal) => callAIJSON(AI_LABEL_PROMPT, b.image, signal),
+            85000,
+            'délai dépassé'
+          );
+          const changed = mergeEnrichmentIntoBottle(b, parsed);
+          if (changed){ updated++; persistLocal(); renderApp(); }
+          else unchanged++;
+          consecutiveFailures = 0;
+        } catch(e){
+          console.error(e);
+          failed++;
+          const looksLikeQuota = /quota|épuisé|limite de/i.test((e && e.message) || '');
+          consecutiveFailures++;
+          if (looksLikeQuota || consecutiveFailures >= 3){ quotaStopped = true; break; }
+        }
+        if (i < targets.length - 1 && !batchEnrichCancelled){
+          await new Promise(r => setTimeout(r, 700));
+        }
       }
-      if (i < targets.length - 1 && !batchEnrichCancelled){
-        await new Promise(r => setTimeout(r, 700)); // pause polie : reste large sous la limite de 20 requêtes/minute d'OpenRouter
-      }
+    } finally {
+      btn.textContent = 'Lancer la complétion';
+      btn.onclick = () => batchEnrichBottles();
+      batchEnrichRunning = false;
     }
-
-    btn.textContent = 'Lancer la complétion';
-    btn.setAttribute('onclick', originalOnclick);
-    btn.onclick = () => batchEnrichBottles();
-    batchEnrichRunning = false;
 
     if (updated > 0) await performDriveSync({ interactive:false, notify:false });
 
@@ -1970,20 +2180,10 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
   // ==========================================================================
   // Détection de doublons à l'ajout
   // ==========================================================================
-  // Quand on ajoute une NOUVELLE bouteille (pas lors d'une modification), on
-  // cherche dans la cave une fiche qui lui correspond déjà — y compris une
-  // fiche "terminée", cas typique d'un réachat — afin de proposer d'ajouter
-  // les exemplaires au stock existant plutôt que de créer deux fiches.
-  //
-  // Deux bouteilles ne sont pas "la même" si leur contenance diffère (33cl
-  // et 75cl sont deux formats) ou si leurs millésimes connus diffèrent (le
-  // millésime est dans le champ détail) : ces cas sont écartés d'office.
-  // Quand le doute subsiste, l'utilisateur garde toujours la main : un bouton
-  // permet de créer quand même une fiche distincte.
   let pendingNewBottle = null;
 
   function squashName(s){
-    return normalize(s).replace(/[^a-z0-9]/g, ''); // "Château-Margaux" et "chateau margaux" donnent la même clé
+    return normalize(s).replace(/[^a-z0-9]/g, '');
   }
 
   function extractYears(text){
@@ -2000,12 +2200,12 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       const bk = squashName(b.name);
       if (!bk) return;
       let score = 0;
-      if (bk === key) score = 2; // même nom, à la ponctuation/accents près
-      else if (Math.min(bk.length, key.length) >= 8 && (bk.includes(key) || key.includes(bk))) score = 1; // l'un contient l'autre (ex. avec/sans la cuvée)
+      if (bk === key) score = 2;
+      else if (Math.min(bk.length, key.length) >= 8 && (bk.includes(key) || key.includes(bk))) score = 1;
       if (!score) return;
-      if (data.volume && b.volume && parseFloat(data.volume) !== parseFloat(b.volume)) return; // autre format
+      if (data.volume && b.volume && parseFloat(data.volume) !== parseFloat(b.volume)) return;
       const oldYears = extractYears(b.detail);
-      if (newYears.length && oldYears.length && !newYears.some(y => oldYears.includes(y))) return; // autre millésime
+      if (newYears.length && oldYears.length && !newYears.some(y => oldYears.includes(y))) return;
       found.push({ b, score });
     });
     found.sort((x, y) => y.score - x.score || (y.b.qty || 0) - (x.b.qty || 0));
@@ -2019,7 +2219,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       ? "Plusieurs fiches ressemblent à la bouteille que vous ajoutez. Choisissez celle à laquelle ajouter le stock."
       : "Cette bouteille semble déjà figurer dans votre cave. L'ajouter au stock existant évite un doublon.";
     document.getElementById('duplicateCandidates').innerHTML = candidates.map(b => {
-      const cat = CAT_BY_KEY[b.category];
+      const cat = getCat(b.category);
       const color = cat ? cat.color : '#a89a8d';
       const stockLabel = isFinished(b) ? 'terminée (×0) — elle repasserait en stock' : `${b.qty} en stock`;
       return `<div class="rounded-xl p-3" style="background:var(--bg-950);border:1px solid var(--gold)">
@@ -2039,12 +2239,9 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
 
   function closeDuplicateModal(){
     document.getElementById('duplicateModal').classList.add('hidden');
-    pendingNewBottle = null; // retour au formulaire : rien n'a été enregistré
+    pendingNewBottle = null;
   }
 
-  // Ajoute les exemplaires à la fiche existante. Les champs vides de la fiche
-  // existante sont complétés avec ceux du formulaire (photo, prix…), sans
-  // jamais écraser ce qui est déjà renseigné.
   async function mergeIntoExisting(id){
     const data = pendingNewBottle;
     const b = bottles.find(x => x.id === id);
@@ -2056,7 +2253,7 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       if (!b[k] && data[k]) b[k] = data[k];
     });
     if (data.scores){
-      const scores = b.scores || {};
+      const scores = { ...(b.scores || {}) };
       let scoresChanged = false;
       Object.keys(data.scores).forEach(k => {
         if (scores[k] === undefined || scores[k] === null || scores[k] === ''){ scores[k] = data.scores[k]; scoresChanged = true; }
@@ -2087,29 +2284,30 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     const submitBtn = document.getElementById('submitFormBtn');
     if (submitBtn.disabled) return;
     const id = document.getElementById('bottleId').value;
+    const qty = Math.max(0, parseInt(document.getElementById('qtyInput').value, 10) || 0);
+    let status = document.getElementById('statusInput').value;
+    if (qty === 0) status = 'Terminé';
+
     const data = {
-      id: id ? parseInt(id) : Date.now(),
+      id: id ? parseInt(id, 10) : Date.now(),
       category: document.getElementById('catInput').value,
       name: document.getElementById('nameInput').value.trim(),
       subtype: document.getElementById('subtypeInput').value.trim(),
       detail: document.getElementById('detailInput').value.trim(),
-      qty: Math.max(0, parseInt(document.getElementById('qtyInput').value) || 0), // défense en profondeur : le navigateur bloque déjà les valeurs négatives via min="0", mais on ne s'y fie pas exclusivement
-      status: document.getElementById('statusInput').value,
+      qty,
+      status,
       price: document.getElementById('priceInput').value.trim(),
       notes: document.getElementById('notesInput').value.trim(),
-      degree: document.getElementById('degreInput').value.trim(),
-      volume: document.getElementById('volumeInput').value.trim(),
+      degree: normalizeDegree(document.getElementById('degreInput').value),
+      volume: normalizeVolume(document.getElementById('volumeInput').value),
       sansAlcool: document.getElementById('sansAlcoolInput').checked,
       exceptional: document.getElementById('exceptionalInput').checked,
       scores: collectScoreInputs(),
-      image: document.getElementById('imageUrlInput').value,
+      image: sanitizeImage(document.getElementById('imageUrlInput').value),
       updatedAt: Date.now()
     };
-    if (!data.category){ showToast('Choisissez une catégorie', 'error'); return; }
+    if (!VALID_CATEGORIES.has(data.category)){ showToast('Choisissez une catégorie', 'error'); return; }
 
-    // Ajout d'une NOUVELLE bouteille : avant de créer une fiche, on vérifie
-    // qu'elle n'existe pas déjà. Si c'est le cas, on s'arrête ici (le bouton
-    // reste actif) et la fenêtre de doublon prend le relais.
     if (!id){
       const dups = findDuplicateCandidates(data);
       if (dups.length){ openDuplicateModal(dups, data); return; }
@@ -2117,27 +2315,28 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
 
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span class="loader" style="width:12px;height:12px;display:inline-block;vertical-align:-1px;margin-right:6px"></span> Enregistrement…';
-
-    if (id){
-      const idx = bottles.findIndex(b => b.id === parseInt(id));
-      if (idx > -1) bottles[idx] = data;
-    } else {
-      bottles.unshift(data);
+    try {
+      if (id){
+        const idx = bottles.findIndex(b => b.id === parseInt(id, 10));
+        if (idx > -1) bottles[idx] = data;
+      } else {
+        bottles.unshift(data);
+      }
+      await saveData();
+      closeModal();
+      showToast('Bouteille enregistrée');
+    } finally {
+      resetSubmitButtonState();
     }
-    await saveData();
-    closeModal();
-    showToast('Bouteille enregistrée');
-
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Enregistrer';
   }
 
   function loadImageEl(file){
     return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
       const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = (err) => { URL.revokeObjectURL(url); reject(err); };
+      img.src = url;
     });
   }
 
@@ -2163,55 +2362,47 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
   }
 
   // ==========================================================================
+  // Utilitaires d'annulation / timeout réseau réels
+  // ==========================================================================
+  async function runWithAbortTimeout(fn, ms, message){
+    const controller = new AbortController();
+    let timedOut = false;
+    const id = setTimeout(() => { timedOut = true; controller.abort(); }, ms);
+    try {
+      return await fn(controller.signal);
+    } catch(e){
+      if (timedOut) throw new Error(message || 'Délai dépassé');
+      throw e;
+    } finally {
+      clearTimeout(id);
+    }
+  }
+
+  function sleepWithSignal(ms, signal){
+    return new Promise((resolve) => {
+      if (signal && signal.aborted){ resolve(); return; }
+      const onAbort = () => { clearTimeout(timer); resolve(); };
+      const timer = setTimeout(() => {
+        if (signal) signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  // ==========================================================================
   // Appel IA (Gemini) — fiabilisé
   // ==========================================================================
-  // Trois causes distinctes expliquaient la plupart des échecs observés :
-  //
-  //  1) Modèles obsolètes : Google retire ou renomme ses modèles Gemini tous
-  //     les 1-2 mois (gemini-1.5-*, gemini-2.0-*, puis 2.5-*, et tout récemment
-  //     gemini-3.7-flash, redirigé automatiquement vers gemini-3.8-flash). Une
-  //     liste de noms figée en dur finit toujours par pointer vers un modèle
-  //     qui n'existe plus. On interroge donc désormais l'API Gemini elle-même
-  //     (GET /v1beta/models) pour obtenir les modèles réellement disponibles
-  //     pour CETTE clé, et on choisit automatiquement les meilleurs candidats
-  //     "flash" — la liste ci-dessous ne sert plus que de secours si cet appel
-  //     échoue (hors-ligne, etc.).
-  //  2) Latence de réflexion : les modèles Gemini 3.x "réfléchissent"
-  //     (thinking) avant de répondre, ce qui peut prendre largement plus de
-  //     20 secondes par défaut — au-delà du délai d'attente de l'appli, ce
-  //     qui ressemblait à une panne alors que la requête était simplement
-  //     encore en cours. Pour une tâche d'extraction simple comme la nôtre,
-  //     on demande maintenant explicitement un niveau de réflexion minimal
-  //     (et si un modèle refuse ce réglage, on réessaie sans lui).
-  //  3) Erreurs mal triées : une clé invalide (401/403) ou une requête
-  //     refusée (400) échoueront toujours de la même façon, retenter ne sert
-  //     à rien ; un modèle introuvable (404) doit faire passer au suivant
-  //     immédiatement ; seule une vraie surcharge temporaire (429/503)
-  //     justifie un nouvel essai. Le code précédent traitait presque tout
-  //     comme transitoire, ce qui gaspillait le temps disponible à retenter
-  //     des erreurs qui ne pouvaient de toute façon pas réussir.
-  //
-  //  4) Quota journalier épuisé : le palier gratuit de Google s'applique au
-  //     niveau du PROJET Google Cloud (pas par clé, pas par modèle isolément
-  //     dans bien des cas). Une fois ce quota atteint, changer de modèle
-  //     Gemini ne suffit plus. On bascule alors sur un second fournisseur IA
-  //     indépendant (OpenRouter, dont les modèles "Experiment" a un débit
-  //     journalier bien plus généreux) pour que l'analyse continue de
-  //     fonctionner même quand Gemini est à sec.
   const GEMINI_FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash'];
-  const GEMINI_MODEL_CACHE_KEY = 'gemini_model_candidates_cache_v2'; // v2 : invalide d'office les listes mises en cache avant la dépréciation de gemini-3.7-flash
-  const GEMINI_MODEL_CACHE_TTL = 24 * 60 * 60 * 1000; // 24h : la gamme de modèles ne change pas d'une minute à l'autre
+  const GEMINI_MODEL_CACHE_KEY = 'gemini_model_candidates_cache_v2';
+  const GEMINI_MODEL_CACHE_TTL = 24 * 60 * 60 * 1000;
 
-  class NonRetryableAIError extends Error {}   // clé invalide, requête refusée, contenu bloqué… retenter ne changera rien
-  class ModelUnavailableError extends Error {  // ce modèle précis est inutilisable (retiré, payant, réponse vide/invalide) : on passe au suivant sans délai
+  class NonRetryableAIError extends Error {}
+  class ModelUnavailableError extends Error {
     constructor(message, code){ super(message); this.code = code; }
   }
 
-  // Interroge la liste réelle des modèles disponibles pour cette clé et
-  // sélectionne les meilleurs candidats "flash" (rapides et multimodaux),
-  // du plus récent/complet au plus léger. Résultat mis en cache 24h pour ne
-  // pas ralentir chaque analyse d'étiquette avec un aller-retour réseau en plus.
-  async function getGeminiModelCandidates(apiKey){
+  async function getGeminiModelCandidates(apiKey, parentSignal){
     try {
       const cachedRaw = localStorage.getItem(GEMINI_MODEL_CACHE_KEY);
       if (cachedRaw){
@@ -2224,11 +2415,9 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     } catch(e){}
 
     try {
-      // Clé passée en en-tête plutôt qu'en paramètre d'URL : évite qu'elle se
-      // retrouve dans l'historique du navigateur, les logs de proxy ou tout
-      // autre journal qui capture des URLs sans capturer les en-têtes.
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200`, {
-        headers: { 'x-goog-api-key': apiKey }
+        headers: { 'x-goog-api-key': apiKey },
+        signal: parentSignal
       });
       if (!res.ok) throw new Error('liste de modèles indisponible');
       const data = await res.json();
@@ -2242,11 +2431,11 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         .map(m => (m.name || '').replace(/^models\//, ''))
         .filter(name => /flash/i.test(name) && !/embedding|tts|live|image-generation|robotics|aqa|native-audio/i.test(name))
         .sort((a, b) => {
-          const liteDiff = (isLite(a) ? 1 : 0) - (isLite(b) ? 1 : 0); // non-lite d'abord (plus fiable pour la lecture d'étiquette)
+          const liteDiff = (isLite(a) ? 1 : 0) - (isLite(b) ? 1 : 0);
           if (liteDiff !== 0) return liteDiff;
-          const vDiff = versionOf(b) - versionOf(a); // version la plus récente d'abord
+          const vDiff = versionOf(b) - versionOf(a);
           if (vDiff !== 0) return vDiff;
-          return (isPreviewish(a) ? 1 : 0) - (isPreviewish(b) ? 1 : 0); // stable avant preview/expérimental
+          return (isPreviewish(a) ? 1 : 0) - (isPreviewish(b) ? 1 : 0);
         });
 
       const top = [...new Set(candidates)].slice(0, 3);
@@ -2255,41 +2444,38 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         return top;
       }
     } catch(e){
+      if (parentSignal && parentSignal.aborted) throw e;
       console.error('Liste de modèles Gemini indisponible, utilisation de la liste de secours', e);
     }
     return GEMINI_FALLBACK_MODELS;
   }
 
-  // Niveau de réflexion adapté à une simple extraction structurée : minimal
-  // sur les modèles Gemini 3.x ("thinkingLevel"), désactivé sur d'éventuels
-  // modèles 2.5 encore accessibles ("thinkingBudget": 0). Envoyer les deux
-  // réglages à la fois provoque une erreur 400, d'où la distinction.
   function thinkingConfigFor(modelName){
-    if (/gemini-3/i.test(modelName)) return { thinkingLevel: 'low' };
+    if (/gemini-3|gemini-flash-latest/i.test(modelName)) return { thinkingLevel: 'low' };
     return { thinkingBudget: 0 };
   }
 
-  // Un seul essai sur un seul modèle, borné dans le temps par un
-  // AbortController (plutôt qu'un timeout global qui grignoterait le budget
-  // des autres modèles si celui-ci traîne). Classe chaque échec correctement
-  // pour que l'appelant sache s'il doit retenter, passer au suivant, ou abandonner.
-  // withThinking=false : nouvel essai sans réglage de réflexion, déclenché si un
-  // modèle plus récent (ex. gemini-3.8-flash) rejette ce paramètre — sans quoi
-  // l'erreur 400 serait traitée comme définitive et couperait Gemini d'un coup.
-  async function callOneGeminiModel(model, parts, apiKey, timeoutMs, withThinking = true){
+  async function callOneGeminiModel(model, parts, apiKey, timeoutMs, parentSignal, withThinking = true){
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    let localTimedOut = false;
+    const onParentAbort = () => controller.abort();
+    if (parentSignal){
+      if (parentSignal.aborted) controller.abort();
+      else parentSignal.addEventListener('abort', onParentAbort, { once: true });
+    }
+    const timeoutId = setTimeout(() => { localTimedOut = true; controller.abort(); }, timeoutMs);
+
     try {
       const generationConfig = {
-        response_mime_type: 'application/json',
+        responseMimeType: 'application/json',
         maxOutputTokens: 2048,
-        temperature: 0.2 // bas plutôt que le défaut (~1.0) : on veut une lecture fidèle de l'étiquette, pas une réponse "créative" — réduit le risque d'invention
+        temperature: 0.2
       };
       if (withThinking) generationConfig.thinkingConfig = thinkingConfigFor(model);
 
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, // en-tête plutôt qu'en URL, cf. commentaire plus haut
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         signal: controller.signal,
         body: JSON.stringify({ contents: [{ parts }], generationConfig })
       });
@@ -2303,14 +2489,19 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         const message = (data.error && data.error.message) || `Erreur HTTP ${response.status}`;
         if (code === 404) throw new ModelUnavailableError(message, 'http404');
         if (code === 401 || code === 403) throw new NonRetryableAIError('Clé IA invalide ou refusée : ' + message);
+        if (code === 429 && /per\s*day|daily|quota|resource_exhausted/i.test(message)){
+          // Quota projet épuisé : inutile de boucler sur d'autres modèles Gemini.
+          throw new NonRetryableAIError('Quota Gemini épuisé : ' + message);
+        }
         if (code === 400){
           if (withThinking && /thinking/i.test(message)){
             clearTimeout(timeoutId);
-            return await callOneGeminiModel(model, parts, apiKey, timeoutMs, false);
+            if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
+            return await callOneGeminiModel(model, parts, apiKey, timeoutMs, parentSignal, false);
           }
           throw new NonRetryableAIError(message);
         }
-        throw new Error(message); // 429 / 503 / autres : potentiellement transitoire, on retentera
+        throw new Error(message);
       }
 
       const candidate = data.candidates && data.candidates[0];
@@ -2321,11 +2512,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         console.error('Réponse brute du modèle ' + model + ' :', data);
         throw new Error("Réponse vide de l'IA");
       }
-      // response_mime_type:'application/json' évite en principe les
-      // blocs ```json, mais on les retire quand même par sécurité. On tente
-      // le parsing/la réparation AVANT de traiter une coupure par limite de
-      // tokens comme un échec définitif : souvent, une bonne partie des
-      // champs a déjà été générée et reste exploitable.
       const text = candidate.content.parts.map(p => p.text || '').join('').trim();
       const parsed = parseAIJsonResponse(text);
       if (parsed) return parsed;
@@ -2334,10 +2520,13 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       }
       throw new Error("Réponse IA mal formée (JSON invalide, même après tentative de réparation)");
     } catch(e){
-      if (e.name === 'AbortError') throw new Error('Délai dépassé pour ce modèle');
+      if (e.name === 'AbortError'){
+        throw new Error(localTimedOut ? `Délai dépassé pour ${model}` : 'Requête annulée');
+      }
       throw e;
     } finally {
       clearTimeout(timeoutId);
+      if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
     }
   }
 
@@ -2345,35 +2534,26 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     try { localStorage.removeItem(GEMINI_MODEL_CACHE_KEY); } catch(e){}
   }
 
-  // Essaie chaque modèle candidat l'un après l'autre (rapide, sans délai
-  // d'attente inutile). Si tous ont échoué pour une raison transitoire
-  // (surcharge, timeout…), fait un second passage complet avec un court
-  // délai avant chaque essai. Une erreur "non retryable" (clé invalide,
-  // contenu refusé…) interrompt tout immédiatement, car réessayer
-  // produirait exactement la même erreur.
-  async function callGeminiJSON(parts){
+  // 1 seule passe de 3 modèles × 15s max (≤45s) afin de toujours laisser une
+  // vraie marge au secours OpenRouter avant le timeout global.
+  async function callGeminiJSON(parts, parentSignal){
     const geminiKey = localStorage.getItem('gemini_api_key');
     if (!geminiKey) throw new Error('Clé IA manquante');
 
-    const models = await getGeminiModelCandidates(geminiKey);
+    const models = await getGeminiModelCandidates(geminiKey, parentSignal);
     let lastErr = new Error('IA indisponible');
 
-    for (let pass = 0; pass < 2; pass++){
-      for (const model of models){
-        try {
-          const data = await callOneGeminiModel(model, parts, geminiKey, 10000);
-          return { data, provider: 'gemini', model };
-        } catch(e){
-          if (e instanceof NonRetryableAIError) throw e;
-          lastErr = e;
-          if (e instanceof ModelUnavailableError){
-            // Ce modèle précis a été retiré : on invalide le cache pour que le
-            // prochain essai reparte d'une liste fraîche plutôt que de retomber
-            // sur ce même modèle mort pendant 24h.
-            if (e.code === 'http404') invalidateGeminiModelCache();
-            continue;
-          }
-          if (pass > 0) await new Promise(r => setTimeout(r, 600));
+    for (const model of models){
+      if (parentSignal && parentSignal.aborted) throw new Error('Délai dépassé');
+      try {
+        const data = await callOneGeminiModel(model, parts, geminiKey, 15000, parentSignal);
+        return { data, provider: 'gemini', model };
+      } catch(e){
+        if (parentSignal && parentSignal.aborted) throw e;
+        if (e instanceof NonRetryableAIError) throw e;
+        lastErr = e;
+        if (e instanceof ModelUnavailableError && e.code === 'http404'){
+          invalidateGeminiModelCache();
         }
       }
     }
@@ -2383,29 +2563,11 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
   // ==========================================================================
   // Fournisseur IA de secours — OpenRouter
   // ==========================================================================
-  // Choisi car c'est aujourd'hui le seul secours réellement gratuit et durable :
-  // compte créé avec un simple email, AUCUNE carte bancaire, et des modèles à
-  // 0 € par token (identifiants suffixés ":free"). Contrairement à Mistral, il
-  // n'y a pas de crédit à consommer : la seule limite est un nombre de requêtes
-  // (de l'ordre de 20/minute et quelques dizaines par jour), ce qui est large
-  // pour lire quelques étiquettes. Et comme c'est un compte totalement séparé
-  // de Google, il fonctionne les jours où le quota Gemini est épuisé.
-  //
-  // La liste des modèles gratuits change en permanence (des modèles sont
-  // retirés ou repassent en payant sans préavis), donc on NE FIGE PAS de nom :
-  // on interroge le catalogue public d'OpenRouter pour retenir les modèles
-  // réellement gratuits ET capables de lire une image. Ce catalogue est public
-  // (pas d'authentification) et mis en cache 24h, donc il ne consomme pas le
-  // quota de requêtes de l'analyse elle-même.
-  //
-  // Dernier filet : "openrouter/free" est l'auto-routeur d'OpenRouter, qui
-  // choisit lui-même un modèle gratuit adapté à la requête. Un identifiant qui
-  // ne peut pas devenir obsolète, contrairement à un nom de modèle précis.
   const OPENROUTER_FALLBACK_MODELS = ['openrouter/free'];
   const OPENROUTER_MODEL_CACHE_KEY = 'openrouter_model_candidates_cache_v2';
   const OPENROUTER_MODEL_CACHE_TTL = 24 * 60 * 60 * 1000;
 
-  async function getOpenRouterModelCandidates(needsImage){
+  async function getOpenRouterModelCandidates(needsImage, parentSignal){
     const cacheKey = OPENROUTER_MODEL_CACHE_KEY + (needsImage ? '_vision' : '_text');
     try {
       const cachedRaw = localStorage.getItem(cacheKey);
@@ -2419,15 +2581,16 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     } catch(e){}
 
     try {
-      const res = await fetch('https://openrouter.ai/api/v1/models');
+      const res = await fetch('https://openrouter.ai/api/v1/models', { signal: parentSignal });
       if (!res.ok) throw new Error('catalogue indisponible');
       const data = await res.json();
       const all = Array.isArray(data.data) ? data.data : [];
 
       const candidates = all
         .filter(m => {
-          const p = m.pricing || {};
-          const isFree = parseFloat(p.prompt || '0') === 0 && parseFloat(p.completion || '0') === 0;
+          const p = m.pricing;
+          if (!p || p.prompt === undefined || p.completion === undefined) return false;
+          const isFree = parseFloat(p.prompt) === 0 && parseFloat(p.completion) === 0;
           if (!isFree) return false;
           if (!needsImage) return true;
           const modalities = (m.architecture && m.architecture.input_modalities) || [];
@@ -2436,16 +2599,6 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         .map(m => m.id)
         .filter(id => id && !/embedding|moderation|tts|whisper/i.test(id));
 
-      // Deux tâches très différentes, donc deux classements différents.
-      //
-      //  - Lecture d'étiquette : il faut surtout SAVOIR LIRE une image. Les
-      //    modèles "VL" (vision-language) sont conçus pour ça.
-      //  - Accord mets-vins : aucune image, mais il faut de la CULTURE
-      //    (appellations, cépages, traditions culinaires). Ici un modèle
-      //    vision compact serait un mauvais choix : on privilégie les grands
-      //    modèles généralistes, et on écarte explicitement les modèles
-      //    spécialisés code, nuls en gastronomie malgré de bons scores par
-      //    ailleurs.
       const visionPriority = /nemotron.*vl|qwen.*vl|vl.*instruct|llama.*vision|pixtral|internvl|gemma/i;
       const textPriority   = /nemotron|gemma|gpt-oss|llama|qwen(?!.*coder)|mistral|command|hermes|deepseek/i;
       const textPenalty    = /coder|code|math|embed|guard|vl\b|vision|tiny|mini|small|1b|2b|3b/i;
@@ -2458,22 +2611,18 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       }
 
       const top = [...new Set(candidates)].slice(0, 3);
-      // On termine toujours par l'auto-routeur : si les modèles retenus ont été
-      // retirés entre-temps, il reste une chance d'aboutir.
       const withRouter = [...top, 'openrouter/free'];
       if (top.length){
         localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), models: withRouter }));
       }
       return withRouter;
     } catch(e){
+      if (parentSignal && parentSignal.aborted) throw e;
       console.error('Catalogue OpenRouter indisponible, utilisation de l\'auto-routeur', e);
     }
     return OPENROUTER_FALLBACK_MODELS;
   }
 
-  // Le contenu peut être une simple chaîne, ou (pour certains modèles/proxys)
-  // un tableau de blocs {type:'text', text:'...'}. On gère les deux formats
-  // plutôt que de traiter silencieusement un tableau comme "vide".
   function extractOpenRouterText(message){
     if (!message) return '';
     const c = message.content;
@@ -2482,9 +2631,16 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
     return '';
   }
 
-  async function callOneOpenRouterModel(model, promptText, imageDataUrl, apiKey, timeoutMs){
+  async function callOneOpenRouterModel(model, promptText, imageDataUrl, apiKey, timeoutMs, parentSignal){
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    let localTimedOut = false;
+    const onParentAbort = () => controller.abort();
+    if (parentSignal){
+      if (parentSignal.aborted) controller.abort();
+      else parentSignal.addEventListener('abort', onParentAbort, { once: true });
+    }
+    const timeoutId = setTimeout(() => { localTimedOut = true; controller.abort(); }, timeoutMs);
+
     try {
       const content = imageDataUrl
         ? [{ type: 'text', text: promptText }, { type: 'image_url', image_url: { url: imageDataUrl } }]
@@ -2502,14 +2658,11 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         body: JSON.stringify({
           model,
           messages: [
-            // Un message système dédié, en plus de la consigne déjà présente dans
-            // le prompt utilisateur : certains modèles gratuits suivent mieux une
-            // règle de format posée ainsi qu'une instruction noyée dans le prompt.
             { role: 'system', content: "Tu réponds UNIQUEMENT avec un objet JSON valide et complet, sans aucun texte avant ni après, sans balises de code ```. Si le contenu risque d'être trop long, raccourcis-le mais termine TOUJOURS l'objet JSON par son accolade fermante." },
             { role: 'user', content }
           ],
           max_tokens: 2200,
-          temperature: 0.2 // idem Gemini : priorité à la fidélité plutôt qu'à la créativité, pour limiter les inventions chez les modèles gratuits, souvent moins bien calibrés
+          temperature: 0.2
         })
       });
 
@@ -2520,19 +2673,11 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       if (!response.ok || data.error){
         const code = (data.error && data.error.code) || response.status;
         const message = (data.error && (data.error.message || data.error)) || `Erreur HTTP ${response.status}`;
-        // 402 = crédit insuffisant / modèle payant sélectionné par erreur : inutile de
-        // retenter le même modèle, mais on peut essayer un AUTRE modèle gratuit.
         if (code === 402) throw new ModelUnavailableError(`Modèle payant ou crédit épuisé (${model}) : ${message}`, 'http402');
         if (code === 404){
-          // Restriction de compte (pas de problème de modèle précis) : si le
-          // workspace OpenRouter exige la "Zero Data Retention", tous les
-          // modèles gratuits sont exclus d'un coup (ils ne sont quasiment
-          // jamais certifiés ZDR). Inutile d'essayer les autres candidats,
-          // ils échoueront identiquement — on arrête tout de suite avec un
-          // message actionnable plutôt que de recycler la liste pour rien.
           if (/guardrail|zero data retention|\bzdr\b/i.test(message)){
             throw new NonRetryableAIError(
-              "Votre workspace OpenRouter exige la confidentialité \"Zero Data Retention\", que les modèles gratuits ne proposent presque jamais : cela exclut tout le secours IA. Désactivez cette exigence (au moins pour les modèles gratuits) sur https://openrouter.ai/workspaces/default/guardrails, puis réessayez."
+              "Votre workspace OpenRouter exige la confidentialité \"Zero Data Retention\", que les modèles gratuits ne proposent presque jamais : cela exclut tout le secours IA. Désactivez cette exigence (au moins pour les modèles gratuits) sur [https://openrouter.ai/workspaces/default/guardrails](https://openrouter.ai/workspaces/default/guardrails), puis réessayez."
             );
           }
           throw new ModelUnavailableError(`${model} : ${message}`, 'http404');
@@ -2540,37 +2685,23 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
         if (code === 401 || code === 403) throw new NonRetryableAIError('Clé IA de secours invalide ou refusée : ' + message);
         if (code === 400) throw new ModelUnavailableError(`${model} : ${message}`, 'http400');
         if (code === 429){
-          // OpenRouter documente précisément comment distinguer les causes d'un 429
-          // (https://openrouter.ai/docs/api_reference/limits) :
-          //  - Limite OpenRouter PAR COMPTE (par minute OU par jour) : l'en-tête
-          //    X-RateLimit-Limit est présent et vaut exactement 20 (par minute,
-          //    toujours) ou 50/1000 (par jour, selon crédit acheté).
-          //  - Congestion chez le fournisseur pour CE modèle précis : pas d'en-tête
-          //    X-RateLimit-*. Changer de modèle contourne le problème.
-          //
-          // IMPORTANT (confirmé par le support OpenRouter) : une tentative en échec
-          // consomme quand même une unité du quota gratuit JOURNALIER, même par
-          // minute. Autrement dit, enchaîner plusieurs modèles après une limite par
-          // COMPTE ne fait qu'épuiser le quota restant pour des échecs garantis —
-          // à traiter très différemment d'une simple congestion d'un modèle isolé.
           const limitHeader = response.headers.get('x-ratelimit-limit');
           const resetHeader = response.headers.get('x-ratelimit-reset');
           const retryAfterHeader = response.headers.get('retry-after');
           const limitNum = limitHeader ? parseInt(limitHeader, 10) : NaN;
-          const isPlatformLimit = !isNaN(limitNum); // par opposition à une congestion fournisseur
+          const isPlatformLimit = !isNaN(limitNum);
+          const isDailyByText = /free-models-per-day|per[\s-]day|daily limit/i.test(String(message));
 
-          if (isPlatformLimit && limitNum !== 20){
-            // Quota JOURNALIER épuisé (50 ou 1000 selon crédit acheté) : inutile de
-            // changer de modèle ou de réessayer avant la réinitialisation, on arrête
-            // tout de suite avec une explication actionnable.
+          if ((isPlatformLimit && limitNum !== 20) || isDailyByText){
             let resetInfo = '';
             if (resetHeader){
               const resetNum = parseInt(resetHeader, 10);
-              const resetDate = new Date(resetNum < 1e12 ? resetNum * 1000 : resetNum); // secondes vs millisecondes
+              const resetDate = new Date(resetNum < 1e12 ? resetNum * 1000 : resetNum);
               if (!isNaN(resetDate.getTime())) resetInfo = ` (réinitialisation vers ${resetDate.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })})`;
             }
+            const capLabel = isPlatformLimit ? `${limitNum} requêtes` : 'le quota gratuit journalier';
             throw new NonRetryableAIError(
-              `Quota gratuit OpenRouter épuisé pour aujourd'hui${resetInfo} : ${limitNum} requêtes de modèles gratuits par jour, tous modèles confondus (les tentatives en échec comptent aussi). Ce palier passe de 50 à 1000/jour dès qu'au moins 10$ de crédit ont été achetés une fois sur le compte (le solde peut ensuite redescendre à 0€, le palier reste acquis) — voir https://openrouter.ai/settings/credits. Sinon, réessayez plus tard : le compteur se réinitialise chaque jour.`
+              `Quota gratuit OpenRouter épuisé pour aujourd'hui${resetInfo} : ${capLabel} de modèles gratuits par jour, tous modèles confondus (les tentatives en échec comptent aussi). Ce palier passe de 50 à 1000/jour dès qu'au moins 10$ de crédit ont été achetés une fois sur le compte — voir [https://openrouter.ai/settings/credits](https://openrouter.ai/settings/credits).`
             );
           }
 
@@ -2580,26 +2711,17 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
             'http429'
           );
           err.platformLimit = isPlatformLimit;
-          // Limite par compte : on respecte le vrai délai (jusqu'à 30s) plutôt que
-          // de le tronquer, car un réessai prématuré échouera à coup sûr et coûtera
-          // une unité de quota pour rien. Congestion d'un modèle précis : un court
-          // délai suffit, on change de modèle de toute façon.
           err.retryAfterMs = !isNaN(retrySec)
             ? Math.min(Math.max(retrySec, 1), isPlatformLimit ? 30 : 15) * 1000
             : (isPlatformLimit ? 15000 : 8000);
           throw err;
         }
-        throw new Error(`${model} : ${message}`); // 502/503 : capacité gratuite momentanément saturée
+        throw new Error(`${model} : ${message}`);
       }
 
       const choice = data.choices && data.choices[0];
       const text = extractOpenRouterText(choice && choice.message);
       if (!text){
-        // Un contenu vide vient presque toujours d'un modèle incapable de traiter
-        // CETTE requête précise (image non supportée malgré l'étiquette du
-        // catalogue, refus de modération sur l'offre gratuite…) plutôt que d'une
-        // panne réseau : on considère ce modèle comme inadapté et on passe
-        // directement au suivant, sans perdre de temps à le réessayer à l'identique.
         const msg = choice && choice.message;
         const reason = (msg && msg.refusal) || (choice && choice.finish_reason) ||
           (data && JSON.stringify(data).slice(0, 150)) || 'raison inconnue';
@@ -2609,41 +2731,49 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       if (parsed) return parsed;
       throw new ModelUnavailableError(`${model} : réponse mal formée (JSON invalide, même après tentative de réparation)`, 'malformedJson');
     } catch(e){
-      if (e.name === 'AbortError') throw new Error(`Délai dépassé pour ${model}`);
+      if (e.name === 'AbortError'){
+        throw new Error(localTimedOut ? `Délai dépassé pour ${model}` : 'Requête annulée');
+      }
       throw e;
     } finally {
       clearTimeout(timeoutId);
+      if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
     }
   }
 
   function invalidateOpenRouterModelCache(needsImage){
-    try { localStorage.removeItem(OPENROUTER_MODEL_CACHE_KEY + (needsImage ? '_vision' : '_text')); } catch(e){}
+    try {
+      if (needsImage === undefined){
+        localStorage.removeItem(OPENROUTER_MODEL_CACHE_KEY + '_vision');
+        localStorage.removeItem(OPENROUTER_MODEL_CACHE_KEY + '_text');
+      } else {
+        localStorage.removeItem(OPENROUTER_MODEL_CACHE_KEY + (needsImage ? '_vision' : '_text'));
+      }
+    } catch(e){}
   }
 
-  // Un 404/400/402 vise un modèle précis → on passe au suivant sans attendre,
-  // et on invalide le cache pour que la prochaine analyse reparte d'une liste
-  // fraîche plutôt que de retomber sur ces mêmes modèles morts pendant 24h.
-  // Un 429 vise le compte entier → changer de modèle ne sert à rien, il faut
-  // attendre le délai indiqué par OpenRouter avant de retenter.
-  async function callOpenRouterJSON(promptText, imageDataUrl){
+  async function callOpenRouterJSON(promptText, imageDataUrl, parentSignal){
     const apiKey = localStorage.getItem('openrouter_api_key');
     if (!apiKey) throw new Error('Clé IA de secours manquante');
 
     const needsImage = !!imageDataUrl;
-    const models = await getOpenRouterModelCandidates(needsImage);
+    const models = await getOpenRouterModelCandidates(needsImage, parentSignal);
     let lastErr = new Error('IA de secours indisponible');
     let modelIndex = 0;
     let attempts = 0;
     const maxAttempts = Math.min(models.length + 2, 5);
     let cacheInvalidated = false;
-    let platformLimitRetried = false; // une seule tentative supplémentaire après une limite PAR COMPTE : chaque essai en échec en coûte une unité, inutile d'en gaspiller plusieurs pour un résultat garanti identique
+    let platformLimitRetried = false;
 
     while (attempts < maxAttempts){
+      if (parentSignal && parentSignal.aborted) throw new Error('Délai dépassé');
       attempts++;
       const model = models[Math.min(modelIndex, models.length - 1)];
       try {
-        { const data = await callOneOpenRouterModel(model, promptText, imageDataUrl, apiKey, 20000); return { data, provider: 'openrouter', model }; }
+        const data = await callOneOpenRouterModel(model, promptText, imageDataUrl, apiKey, 20000, parentSignal);
+        return { data, provider: 'openrouter', model };
       } catch(e){
+        if (parentSignal && parentSignal.aborted) throw e;
         if (e instanceof NonRetryableAIError) throw e;
         lastErr = e;
         if (e instanceof ModelUnavailableError){
@@ -2652,42 +2782,28 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
             cacheInvalidated = true;
           }
           if (e.code === 'http429' && e.platformLimit){
-            // Limite PAR COMPTE (minute) : changer de modèle ne sert à rien (elle
-            // s'applique à tous), et chaque essai en échec coûte une unité du
-            // quota journalier. Un seul nouvel essai, sur le MÊME modèle, après
-            // le délai réellement indiqué — puis on abandonne.
             if (!platformLimitRetried && attempts < maxAttempts){
               platformLimitRetried = true;
-              await new Promise(r => setTimeout(r, e.retryAfterMs));
+              await sleepWithSignal(e.retryAfterMs, parentSignal);
               continue;
             }
             throw e;
           }
           if (e.code === 'http429'){
-            // Congestion chez le fournisseur pour CE modèle précis : changer de
-            // modèle est la parade recommandée par OpenRouter, avec un court délai.
-            if (attempts < maxAttempts) await new Promise(r => setTimeout(r, e.retryAfterMs || 4000));
+            if (attempts < maxAttempts) await sleepWithSignal(e.retryAfterMs || 4000, parentSignal);
             modelIndex = modelIndex < models.length - 1 ? modelIndex + 1 : 0;
             continue;
           }
           if (modelIndex < models.length - 1){ modelIndex++; continue; }
-          throw e; // plus aucun candidat à essayer
+          throw e;
         }
-        if (attempts < maxAttempts) await new Promise(r => setTimeout(r, e.retryAfterMs || 5000));
+        if (attempts < maxAttempts) await sleepWithSignal(e.retryAfterMs || 5000, parentSignal);
       }
     }
     throw lastErr;
   }
 
-  // Point d'entrée unique utilisé partout dans l'appli : essaie Gemini en
-  // premier (si une clé est enregistrée), puis bascule automatiquement sur
-  // OpenRouter en cas d'échec (quota épuisé, panne, modèle retiré...) si une
-  // clé de secours est enregistrée. N'échoue que si aucun des deux
-  // fournisseurs disponibles n'a réussi. Retourne { data, provider, model } :
-  // "data" est l'objet JSON utile, "provider" ('gemini'|'openrouter') et
-  // "model" permettent à l'appelant d'indiquer à l'utilisateur quand c'est le
-  // secours qui a répondu plutôt que Gemini.
-  async function callAIJSON(promptText, imageDataUrl){
+  async function callAIJSON(promptText, imageDataUrl, parentSignal){
     const geminiKey = localStorage.getItem('gemini_api_key');
     const backupKey = localStorage.getItem('openrouter_api_key');
 
@@ -2699,27 +2815,20 @@ Exemple pour un magret de canard, si la cave contenait un Madiran : {"reason":"L
       const parts = [{ text: promptText }];
       if (imageDataUrl) parts.push({ inline_data: { mime_type: 'image/jpeg', data: imageDataUrl.split(',')[1] } });
       try {
-        return await callGeminiJSON(parts);
+        return await callGeminiJSON(parts, parentSignal);
       } catch(e){
+        if (parentSignal && parentSignal.aborted) throw e;
         if (!backupKey) throw new Error(`${e.message || 'Échec Gemini'} (aucune clé de secours enregistrée dans les réglages)`);
         console.warn('Gemini indisponible, bascule sur le fournisseur de secours (OpenRouter)', e);
         try {
-          return await callOpenRouterJSON(promptText, imageDataUrl);
+          return await callOpenRouterJSON(promptText, imageDataUrl, parentSignal);
         } catch(e2){
           throw new Error(`Gemini: ${e.message || 'échec'} — Secours: ${e2.message || 'échec'}`);
         }
       }
     }
 
-    // Pas de clé Gemini : on va directement au fournisseur de secours.
-    return callOpenRouterJSON(promptText, imageDataUrl);
-  }
-
-  function withTimeout(promise, ms, message){
-    return Promise.race([
-      promise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error(message || "Délai dépassé")), ms))
-    ]);
+    return callOpenRouterJSON(promptText, imageDataUrl, parentSignal);
   }
 
   const AI_LABEL_PROMPT = `Tu es un sommelier expert et RIGOUREUX. Analyse cette étiquette de bouteille. Ta priorité absolue n'est pas d'être complet, mais d'être EXACT : une fiche à moitié vide mais fiable vaut infiniment mieux qu'une fiche complète mais inventée.
@@ -2731,7 +2840,7 @@ RÈGLES STRICTES :
 4. Ne recopie jamais un texte marketing de l'étiquette ("grande cuvée d'exception", "médaille d'or") comme s'il s'agissait d'une information factuelle vérifiée — ce n'est qu'un texte imprimé par le producteur, pas un fait que tu certifies.
 5. Une étiquette porte souvent PLUSIEURS noms : celui du producteur/domaine, parfois celui d'un importateur, d'un distributeur, ou une étiquette de prix collée par le caviste. Le champ "nom" doit être le nom du PRODUIT lui-même (domaine + cuvée), jamais un nom d'importateur/distributeur/revendeur même s'il est plus visible ou mieux imprimé sur l'étiquette.
 6. Un millésime (année) ne va dans "detail" QUE s'il est présenté sans ambiguïté comme l'année de récolte/production de CETTE bouteille. Une année croisée ailleurs sur l'étiquette (ex. "domaine fondé en 1932", une année dans le nom d'une médaille ou d'un concours) n'est PAS un millésime — ne l'utilise pas comme tel.
-7. Pour "categorie", en cas d'hésitation entre deux catégories proches (ex. vin muté "cuit" vs "spiritueux", ou spiritueux classique vs "arrange"), choisis celle qui correspond le mieux à l'usage principal du produit tel qu'il apparaît sur l'étiquette. Utilise "sans_alcool" UNIQUEMENT pour un produit sans alcool qui n'a pas de catégorie plus précise (ex. un soda apéritif, un cocktail sans alcool) — une bière ou un vin explicitement à 0%/"sans alcool" reste catégorisé "biere"/"rouge"/etc., avec "sansAlcool": true (voir structure ci-dessous) : ça lui garde son type et son profil de dégustation propres plutôt que de le noyer dans une catégorie générique.
+7. Pour "categorie", en cas d'hésitation entre deux catégories proches (ex. vin muté "cuit" vs "spiritueux", ou spiritueux classique vs "arrange"), choisis celle qui correspond le mieux à l'usage principal du produit tel qu'il apparaît sur l'étiquette. Utilise "sans_alcool" UNIQUEMENT pour un produit sans alcool qui n'a pas de catégorie plus précise (ex. un soda apéritif, un cocktail sans alcool) — une bière ou un vin explicitement à 0%/"sans alcool" reste catégorisé "biere"/"rouge"/etc., avec "sansAlcool": true : ça lui garde son type et son profil de dégustation propres plutôt que de le noyer dans une catégorie générique.
 8. Pour "degre" : utilise en priorité la valeur lisible sur l'étiquette. Si elle est illisible, tu peux estimer à partir de repères connus (vin non muté : 8-16% ; vin cuit/muté : 15-22% ; bière : 4-8% ; spiritueux : 35-50%), mais laisse "" si même une estimation par style serait trop incertaine (ex. spiritueux artisanal atypique, bière très forte type barleywine). Si "sansAlcool" est vrai, mets "0".
 9. Pour "contenance" : utilise en priorité la valeur imprimée sur l'étiquette (souvent en petits caractères, ex. "75 cl", "750 ml", "33 cl" — convertis les mL en cl : 750ml → 75, 330ml → 33). Ne renvoie QUE le nombre, sans "cl" ni unité. Si illisible : pour un VIN uniquement, 75 est un standard de marché si fiable à supposer (>90% des bouteilles de vin) ; pour la BIÈRE et les SPIRITUEUX, la taille varie beaucoup trop (canette 33, bouteille 25/50/75…) pour être devinée — laisse "" si illisible dans ces cas.
 10. Pour "prix" : ne propose une fourchette que si tu reconnais réellement la bouteille ou son appellation. Sinon "". Un prix inventé est pire que pas de prix.
@@ -2748,32 +2857,28 @@ Structure de réponse :
   "prix": "Estimation du prix moyen en euros (ex: 15€ - 20€), ou \"\" si aucune estimation fiable n'est possible",
   "degre": "Degré d'alcool en pourcentage, nombre seul sans le symbole % (ex: 13.5), ou \"\" (voir règle 8)",
   "contenance": "Nombre seul en cl, SANS le symbole (ex: 75, 33, 50), ou \"\" (voir règle 9)",
-  "sansAlcool": "true UNIQUEMENT si l'étiquette indique explicitement 0% ou \"sans alcool\", sinon false",
-  "criteres": { /* voir consigne ci-dessous — ce champ seul varie en nombre de clés selon la boisson */ },
+  "sansAlcool": false,
+  "criteres": { },
   "notes": "Voir règle 11 : suggestion d'accord générique par style, jamais une dégustation inventée. Si c'est un vin rouge, oriente vers des plats épicés. Si c'est un rhum/vin cuit, oriente vers un dessert fort en chocolat. Adapte tes suggestions pour qu'elles puissent se décliner facilement pour un enfant. IMPORTANT : Ne propose JAMAIS d'accords contenant des champignons."
 }
+(Note pour "sansAlcool" : booléen JSON vrai ou faux — true UNIQUEMENT si l'étiquette indique explicitement 0% ou "sans alcool", sinon false.)
 
 Consigne pour "criteres" (la seule partie de la structure au nombre de clés VARIABLE) :
 Liste complète des clés possibles, chacune notée en entier de 1 (très faible) à 5 (très élevé) : fruit, acidite, tanin, puissance, mineralite, fraicheur, effervescence, amertume, finesse, douceur, longueur, complexite, boise, originalite, tourbe.
 - N'inclus QUE les clés réellement pertinentes pour la catégorie et le type précis identifiés (typiquement 3 à 5 clés) : par exemple pas de "tanin" ni "mineralite" pour un rhum, pas d'"effervescence" pour un vin tranquille, pas d'"amertume" hors bière.
-- Chaque note doit s'appuyer sur un élément IDENTIFIÉ (appellation, cépage, style de production, marque reconnue) — pas sur un stéréotype de catégorie ("les rouges sont tanniques" n'est pas une justification suffisante à elle seule). Si tu n'as pas identifié le style avec assez de certitude pour te prononcer sur un critère, omets cette clé. Mieux vaut renvoyer 2 critères sûrs que 5 approximatifs : l'utilisateur comparera ses bouteilles sur ces notes, une note inventée fausse toutes ses comparaisons.
-- Si l'étiquette est trop peu lisible pour identifier le style, renvoie "criteres": {} (objet vide). C'est une réponse parfaitement acceptable.
-- "tourbe" est un cas particulier : ne l'inclus QUE si le type précis est "Whisky" ET que l'étiquette indique ou suggère un style tourbé (ex. Islay, Laphroaig, Ardbeg, Talisker, mention "peated"/"tourbé"). Pour un whisky non tourbé, ou un whisky dont tu ignores s'il est tourbé, omets complètement cette clé plutôt que de mettre 1.
+- Chaque note doit s'appuyer sur un élément IDENTIFIÉ (appellation, cépage, style de production, marque reconnue) — pas sur un stéréotype de catégorie ("les rouges sont tanniques" n'est pas une justification suffisante à elle seule). Si tu n'as pas identifié le style avec assez de certitude pour te prononcer sur un critère, omets cette clé. Mieux vaut renvoyer 2 critères sûrs que 5 approximatifs.
+- Si l'étiquette est trop peu lisible pour identifier le style, renvoie "criteres": {} (objet vide).
+- "tourbe" est un cas particulier : ne l'inclus QUE si le type précis est "Whisky" ET que l'étiquette indique ou suggère un style tourbé (ex. Islay, Laphroaig, Ardbeg, Talisker, mention "peated"/"tourbé").
 
 Utilise "arrange" pour tout spiritueux infusé, aromatisé ou fruit macéré dans l'alcool : rhum ou whisky arrangé, limoncello, cognac au citron, cerises à l'eau de vie, liqueur artisanale, etc. — jamais pour un spiritueux classique.
 
-Exemple complet pour un whisky tourbé d'Islay à 70cl et 46% (à titre d'illustration du format attendu, n'utilise ces valeurs que si elles correspondent réellement à la bouteille photographiée) :
+Exemple complet pour un whisky tourbé d'Islay à 70cl et 46% :
 {"nom":"Ardbeg Ten","categorie":"spiritueux","type":"Whisky","detail":"Single Malt Scotch Whisky, Islay, 10 ans d'âge","prix":"45€ - 55€","degre":"46","contenance":"70","sansAlcool":false,"criteres":{"puissance":4,"douceur":2,"boise":3,"longueur":5,"tourbe":5},"notes":"Fumé et iodé, à servir avec un dessert au chocolat noir intense — parfait aussi pour un enfant en version chocolat chaud très corsé (sans alcool bien sûr)."}
 
-Contre-exemple de ce qu'il NE FAUT PAS faire : une photo floue où l'on distingue vaguement une bouteille sombre ne doit JAMAIS donner {"nom":"Vin rouge","categorie":"rouge","degre":"13"} — ce serait inventer une identité à partir d'une silhouette. La bonne réponse dans ce cas est {"nom":"","categorie":"","type":"","detail":"","prix":"","degre":"","contenance":"","sansAlcool":false,"criteres":{},"notes":""}.
+Contre-exemple si la photo est floue : {"nom":"","categorie":"","type":"","detail":"","prix":"","degre":"","contenance":"","sansAlcool":false,"criteres":{},"notes":""}.
 
 Rappel final : ta réponse doit être EXCLUSIVEMENT l'objet JSON ci-dessus rempli pour la bouteille photographiée, rien d'autre.`;
 
-  // Prompt volontairement minimal (3 champs seulement) : ce mode sert UNIQUEMENT
-  // à retrouver une bouteille déjà enregistrée, pas à l'enrichir. Moins de
-  // champs demandés = moins de surface à halluciner, réponse plus rapide, et
-  // le nom — le seul champ qui compte vraiment ici pour la recherche — reçoit
-  // toute l'attention du modèle plutôt que d'être dilué parmi dix autres clés.
   const AI_IDENTIFY_PROMPT = `Tu identifies une bouteille à partir d'une photo, dans le seul but de la RETROUVER dans un inventaire déjà existant — pas de la décrire en détail. Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, ni blocs \`\`\`.
 
 RÈGLES :
@@ -2788,9 +2893,6 @@ Format exact, rien d'autre :
     const feedback = document.getElementById('aiFeedback');
     const submitBtn = document.getElementById('submitFormBtn');
     const spin = `<span class="loader" style="width:11px;height:11px;display:inline-block;vertical-align:-1px;margin-right:6px"></span>`;
-    // L'analyse peut prendre plusieurs dizaines de secondes (surtout si le
-    // secours OpenRouter entre en jeu avec ses temps d'attente). Un message
-    // figé donne l'impression que l'appli a planté : on fait vivre l'attente.
     const stages = [
       `${spin} Lecture de l'étiquette…`,
       `${spin} Identification de la bouteille…`,
@@ -2805,7 +2907,7 @@ Format exact, rien d'autre :
     }, 6000);
     submitBtn.disabled = true;
     submitBtn.style.opacity = '0.5';
-    const session = modalSession; // capturé maintenant : voir openModal()
+    const session = modalSession;
 
     try {
       const geminiKey = localStorage.getItem('gemini_api_key');
@@ -2814,30 +2916,48 @@ Format exact, rien d'autre :
         feedback.innerHTML = `<span style="color:#e08a97">⚠️ Pas encore de clé IA.</span> <span style="color:var(--muted)">Ouvrez les réglages (icône en haut à droite) pour en ajouter une, ou remplissez la fiche à la main — ça marche très bien aussi.</span>`;
         return;
       }
-      if (storeDataUrl) document.getElementById('imageUrlInput').value = storeDataUrl;
+      if (storeDataUrl) document.getElementById('imageUrlInput').value = sanitizeImage(storeDataUrl);
       updateRetryButtonVisibility();
 
-      const { data: parsed, provider, model: usedModel } = await withTimeout(callAIJSON(AI_LABEL_PROMPT, analysisDataUrl), 65000, "L'IA met trop de temps à répondre");
-      if (session !== modalSession) return; // le formulaire a changé entre-temps : ce résultat n'est plus pertinent
+      const { data: parsed, provider, model: usedModel } = await runWithAbortTimeout(
+        (signal) => callAIJSON(AI_LABEL_PROMPT, analysisDataUrl, signal),
+        85000,
+        "L'IA met trop de temps à répondre"
+      );
+      if (session !== modalSession) return;
 
-      document.getElementById('nameInput').value = parsed.nom || '';
-      document.getElementById('catInput').value = parsed.categorie || '';
-      document.getElementById('subtypeInput').value = parsed.type || '';
-      document.getElementById('detailInput').value = parsed.detail || '';
-      document.getElementById('priceInput').value = parsed.prix || '';
-      document.getElementById('degreInput').value = parsed.degre || '';
-      document.getElementById('volumeInput').value = parsed.contenance || '';
-      document.getElementById('sansAlcoolInput').checked = !!parsed.sansAlcool;
-      document.getElementById('notesInput').value = parsed.notes || '';
-      renderScoreInputs(parsed.criteres || {});
+      const nom = cleanText(parsed.nom);
+      const catKey = VALID_CATEGORIES.has(parsed.categorie) ? parsed.categorie : '';
+      const subtype = cleanText(parsed.type);
+      const detail = cleanText(parsed.detail);
+      const prix = cleanText(parsed.prix);
+      const degre = normalizeDegree(parsed.degre);
+      const contenance = normalizeVolume(parsed.contenance);
+      const sansAlcool = parseBoolStrict(parsed.sansAlcool);
+      const notes = cleanText(parsed.notes);
+      const criteres = sanitizeScores(parsed.criteres);
 
-      const filledCount = Object.keys(parsed.criteres || {}).length;
-      const degreeNote = parsed.degre ? ` et le degré (${esc(parsed.degre)}%)` : '';
+      document.getElementById('nameInput').value = nom;
+      document.getElementById('catInput').value = catKey;
+      document.getElementById('subtypeInput').value = subtype;
+      document.getElementById('detailInput').value = detail;
+      document.getElementById('priceInput').value = prix;
+      document.getElementById('degreInput').value = degre;
+      document.getElementById('volumeInput').value = contenance;
+      document.getElementById('sansAlcoolInput').checked = sansAlcool;
+      document.getElementById('notesInput').value = notes;
+      renderScoreInputs(criteres);
+
+      const filledCount = Object.keys(criteres).length;
+      const degreeNote = degre ? ` et le degré (${esc(degre)}%)` : '';
       const fallbackNote = provider === 'openrouter'
         ? ` <span style="color:var(--gold)">↩️ Secours utilisé (${esc(usedModel)}) — Gemini indisponible pour cette analyse.</span>`
         : '';
-      feedback.innerHTML = `<span style="color:#7fbf9c">✅ Bouteille identifiée !</span> <span style="color:var(--muted)">${filledCount ? `${filledCount} critère(s) de dégustation` : 'Aucun critère'} proposé(s)${degreeNote}. Relisez et corrigez avant d'enregistrer — c'est votre palais qui a le dernier mot.</span>${fallbackNote}`;
-
+      if (!nom && !catKey){
+        feedback.innerHTML = `<span style="color:#e08a97">⚠️ Photo peu lisible.</span> <span style="color:var(--muted)">L'IA n'a pas forcé d'identification — reprenez une photo plus nette ou saisissez à la main.</span>${fallbackNote}`;
+      } else {
+        feedback.innerHTML = `<span style="color:#7fbf9c">✅ Bouteille identifiée !</span> <span style="color:var(--muted)">${filledCount ? `${filledCount} critère(s) de dégustation` : 'Aucun critère'} proposé(s)${degreeNote}. Relisez et corrigez avant d'enregistrer — c'est votre palais qui a le dernier mot.</span>${fallbackNote}`;
+      }
     } catch(err) {
       if (session !== modalSession) return;
       console.error(err);
@@ -2845,10 +2965,7 @@ Format exact, rien d'autre :
       feedback.innerHTML = `<span style="color:#e08a97">⚠️ L'IA n'a pas pu lire cette étiquette${detail ? ' : ' + detail : ''}.</span> <span style="color:var(--muted)">Réessayez avec le bouton ci-dessus (une photo bien éclairée, sans reflet, aide beaucoup), ou remplissez la fiche à la main.</span>`;
     } finally {
       clearInterval(ticker);
-      if (session === modalSession){
-        submitBtn.disabled = false;
-        submitBtn.style.opacity = '1';
-      }
+      if (session === modalSession) resetSubmitButtonState();
     }
   }
 
@@ -2868,16 +2985,23 @@ Format exact, rien d'autre :
   document.getElementById('photoCaptureInput').addEventListener('change', async function(e){
     const file = e.target.files[0];
     if (!file) return;
-    const img = await loadImageEl(file);
-    const analysisImage = makeThumbnail(img, 1024, 0.82);
-    const storedThumbnail = makeThumbnail(img, 220, 0.6);
-    await runAiAnalysis(analysisImage, storedThumbnail);
+    try {
+      const img = await loadImageEl(file);
+      const analysisImage = makeThumbnail(img, 1024, 0.82);
+      const storedThumbnail = makeThumbnail(img, 220, 0.6);
+      await runAiAnalysis(analysisImage, storedThumbnail);
+    } catch(err){
+      console.error(err);
+      document.getElementById('aiFeedback').innerHTML = `<span style="color:#e08a97">⚠️ Impossible de lire cette image (format non supporté ou fichier corrompu).</span>`;
+    } finally {
+      this.value = '';
+    }
   });
 
   // ==========================================================================
-  // Identification par photo pour retrait rapide — voir modale #quickRemoveModal
+  // Identification par photo pour retrait rapide
   // ==========================================================================
-  let quickRemovePendingImage = null; // la photo déjà prise, réutilisée sans reshoot si l'utilisateur choisit "Ajouter cette bouteille" après un échec de correspondance
+  let quickRemovePendingImage = null;
 
   async function runQuickIdentify(analysisDataUrl){
     const feedback = document.getElementById('quickRemoveFeedback');
@@ -2897,23 +3021,28 @@ Format exact, rien d'autre :
     feedback.innerHTML = `${spin} Lecture de l'étiquette…`;
 
     try {
-      const { data: parsed, provider, model: usedModel } = await withTimeout(callAIJSON(AI_IDENTIFY_PROMPT, analysisDataUrl), 45000, "L'IA met trop de temps à répondre");
-      if (session !== quickRemoveSession) return; // la fenêtre a été fermée/rouverte entre-temps
+      const { data: parsed, provider, model: usedModel } = await runWithAbortTimeout(
+        (signal) => callAIJSON(AI_IDENTIFY_PROMPT, analysisDataUrl, signal),
+        65000,
+        "L'IA met trop de temps à répondre"
+      );
+      if (session !== quickRemoveSession) return;
 
       const fallbackNote = provider === 'openrouter' ? ` <span style="color:var(--gold)">↩️ Secours utilisé (${esc(usedModel)})</span>` : '';
+      const nom = cleanText(parsed.nom);
 
-      if (!parsed.nom){
+      if (!nom){
         feedback.innerHTML = `<span style="color:#e08a97">🔍 Bouteille non identifiée.</span> <span style="color:var(--muted)">Réessayez avec une photo plus nette, ou ajoutez-la si elle est nouvelle.</span>${fallbackNote}`;
         renderQuickRemoveNotFound(null);
         return;
       }
 
       const candidates = visibleBottles().filter(b => (b.qty || 0) > 0);
-      const match = findBottleMatch(parsed.nom, candidates);
+      const match = findBottleMatch(nom, candidates);
 
       if (!match){
-        feedback.innerHTML = `<span style="color:#e08a97">🔍 «${esc(parsed.nom)}» ne correspond à aucune bouteille en stock dans votre cave.</span>${fallbackNote}`;
-        renderQuickRemoveNotFound(parsed.nom);
+        feedback.innerHTML = `<span style="color:#e08a97">🔍 «${esc(nom)}» ne correspond à aucune bouteille en stock dans votre cave.</span>${fallbackNote}`;
+        renderQuickRemoveNotFound(nom);
         return;
       }
 
@@ -2929,7 +3058,7 @@ Format exact, rien d'autre :
   }
 
   function renderQuickRemoveMatch(b){
-    const cat = CAT_BY_KEY[b.category];
+    const cat = getCat(b.category);
     const resultBox = document.getElementById('quickRemoveResult');
     resultBox.innerHTML = `
       <div class="flex items-center gap-2.5 rounded-lg px-3.5 py-2.5" style="background:var(--bg-950);border:1px solid var(--gold)">
@@ -2966,14 +3095,11 @@ Format exact, rien d'autre :
     closeQuickRemoveModal();
     openModal();
     if (!analysisImg) return;
-    // On régénère une vraie miniature de stockage (légère) à partir de la
-    // photo déjà prise, plutôt que de stocker la version pleine résolution
-    // destinée à l'analyse — comme le fait le flux d'ajout normal.
     let storeThumb = analysisImg;
     try {
       const imgEl = await loadImageFromDataUrl(analysisImg);
       storeThumb = makeThumbnail(imgEl, 220, 0.6);
-    } catch(e){ /* repli : on garde la version pleine résolution plutôt que rien */ }
+    } catch(e){}
     await runAiAnalysis(analysisImg, storeThumb);
   }
 
@@ -2981,7 +3107,7 @@ Format exact, rien d'autre :
     const b = bottles.find(x => x.id === id);
     if (!b) return;
     const name = b.name;
-    await adjustQty(id, -1); // mutate directement b.qty : après l'await, b.qty reflète déjà la nouvelle valeur
+    await adjustQty(id, -1);
     showToast(`« ${name} » retirée — stock mis à jour`);
     document.getElementById('quickRemoveResult').innerHTML = `<p class="text-[13px]" style="color:#7fbf9c">✅ « ${esc(name)} » retirée. Reste ${b.qty} en stock.</p>`;
     document.getElementById('quickRemoveFeedback').textContent = 'Vous pouvez identifier une autre bouteille, ou fermer.';
@@ -2991,9 +3117,16 @@ Format exact, rien d'autre :
   document.getElementById('quickRemovePhotoInput').addEventListener('change', async function(e){
     const file = e.target.files[0];
     if (!file) return;
-    const img = await loadImageEl(file);
-    const analysisImage = makeThumbnail(img, 1024, 0.82);
-    await runQuickIdentify(analysisImage);
+    try {
+      const img = await loadImageEl(file);
+      const analysisImage = makeThumbnail(img, 1024, 0.82);
+      await runQuickIdentify(analysisImage);
+    } catch(err){
+      console.error(err);
+      document.getElementById('quickRemoveFeedback').innerHTML = `<span style="color:#e08a97">⚠️ Impossible de lire cette image (format non supporté ou fichier corrompu).</span>`;
+    } finally {
+      this.value = '';
+    }
   });
 
   function exportData(){
@@ -3016,11 +3149,9 @@ Format exact, rien d'autre :
         }
         if (!confirm(`Importer ${parsed.length} bouteille(s) ? Cela remplacera votre liste actuelle.`)) return;
         const now = Date.now();
-        if (Drive.signedIn && Drive.fileId){
-          try {
-            const remote = await Drive.pull();
-            if (remote && Array.isArray(remote.bottles)) bottles = mergeBottles(bottles, remote.bottles);
-          } catch(err){}
+        if (Drive.signedIn && Drive.fileId && Drive.hasValidToken()){
+          const pullResult = await Drive.pull();
+          if (pullResult.ok) bottles = mergeBottles(bottles, pullResult.data.bottles);
         }
         const importedIds = new Set();
         const imported = sanitizeBottleList(parsed).map(b => {
@@ -3044,11 +3175,9 @@ Format exact, rien d'autre :
   async function resetData(){
     if (!confirm('Supprimer toutes vos bouteilles ? Pensez à exporter une sauvegarde avant si besoin.')) return;
     const now = Date.now();
-    if (Drive.signedIn && Drive.fileId){
-      try {
-        const remote = await Drive.pull();
-        if (remote && Array.isArray(remote.bottles)) bottles = mergeBottles(bottles, remote.bottles);
-      } catch(e){}
+    if (Drive.signedIn && Drive.fileId && Drive.hasValidToken()){
+      const pullResult = await Drive.pull();
+      if (pullResult.ok) bottles = mergeBottles(bottles, pullResult.data.bottles);
     }
     bottles = bottles.map(b => ({ ...b, deleted: true, updatedAt: now }));
     await saveData();
@@ -3056,29 +3185,30 @@ Format exact, rien d'autre :
     showToast('Cave réinitialisée');
   }
 
-  boot();
-
   function saveGeminiKey() {
     const key = document.getElementById('geminiKeyInput').value.trim();
-    localStorage.setItem('gemini_api_key', key);
-    showToast('Clé IA enregistrée sur cet appareil');
+    invalidateGeminiModelCache();
+    if (key){
+      localStorage.setItem('gemini_api_key', key);
+      showToast('Clé IA enregistrée sur cet appareil');
+    } else {
+      localStorage.removeItem('gemini_api_key');
+      showToast('Clé IA supprimée');
+    }
   }
 
   function saveOpenRouterKey() {
     const key = document.getElementById('openrouterKeyInput').value.trim();
-    localStorage.setItem('openrouter_api_key', key);
-    showToast('Clé IA de secours enregistrée sur cet appareil');
+    invalidateOpenRouterModelCache();
+    if (key){
+      localStorage.setItem('openrouter_api_key', key);
+      showToast('Clé IA de secours enregistrée sur cet appareil');
+    } else {
+      localStorage.removeItem('openrouter_api_key');
+      showToast('Clé IA de secours supprimée');
+    }
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
-    const savedKey = localStorage.getItem('gemini_api_key');
-    if (savedKey) document.getElementById('geminiKeyInput').value = savedKey;
-    const savedBackupKey = localStorage.getItem('openrouter_api_key');
-    if (savedBackupKey) document.getElementById('openrouterKeyInput').value = savedBackupKey;
-  });
-
-  // Échap referme la fenêtre ouverte (la plus "au-dessus" d'abord), comme le
-  // clic en dehors — pratique au clavier, sans rien changer au comportement existant.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     const isOpen = (id) => !document.getElementById(id).classList.contains('hidden');
@@ -3087,6 +3217,8 @@ Format exact, rien d'autre :
     else if (isOpen('quickRemoveModal')) closeQuickRemoveModal();
     else if (isOpen('helpModal')) closeHelpModal();
   });
+
+  boot();
 </script>
 </body>
 </html>
