@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#14100c">
+<meta name="theme-color" id="themeColorMeta" content="#14100c">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://accounts.google.com https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://accounts.google.com https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self';">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ma Cave 8.2</title>
+<title>Ma Cave 8.3</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍷</text></svg>">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script id="gisScript" src="https://accounts.google.com/gsi/client" async defer onload="window.__gisLoaded=true; if(window.onGisReady) window.onGisReady();" onerror="window.__gisFailed=true; if(window.onGisLoadError) window.onGisLoadError();"></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <style>
   :root{
@@ -33,21 +35,67 @@
   .line-clamp-2{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .line-clamp-3{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   input:focus, select:focus, textarea:focus{ outline:none; }
+  .conn-bar{
+    padding-top: env(safe-area-inset-top, 0px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: background-color .28s ease, border-color .28s ease, color .28s ease;
+  }
+  .conn-dot{
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .conn-dot--pulse::after{
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: .45;
+    animation: statusPulse 1.9s ease-out infinite;
+  }
+  @keyframes statusPulse{
+    0% { transform: scale(.75); opacity: .65; }
+    70% { transform: scale(1.85); opacity: 0; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+  .conn-btn{
+    min-height: 36px;
+    touch-action: manipulation;
+    transition: transform .12s ease, opacity .2s ease, filter .2s ease;
+  }
+  .conn-btn:active{ transform: scale(.97); }
+  .conn-banner-btn{
+    min-height: 44px;
+    touch-action: manipulation;
+    transition: transform .12s ease, opacity .2s ease;
+  }
+  .conn-banner-btn:active{ transform: scale(.98); }
+  @media (prefers-reduced-motion: reduce){
+    .conn-dot--pulse::after{ animation: none; opacity: .25; }
+    .loader{ animation-duration: 2.2s; }
+  }
 </style>
 </head>
 <body style="background:var(--bg-950);color:var(--cream)" class="min-h-screen pb-16">
 
-  <div class="max-w-3xl mx-auto px-4 py-6 md:py-8">
+  <div id="connectionBar" role="status" aria-live="polite" class="conn-bar sticky top-0 z-40 border-b" style="background:rgba(20,16,12,.92);border-color:var(--line)"></div>
 
-    <header class="flex items-start justify-between gap-4 mb-7">
+  <div class="max-w-3xl mx-auto px-4 pt-5 pb-6 md:py-7">
+
+    <header class="flex items-start justify-between gap-4 mb-6">
       <div class="min-w-0">
-        <p class="text-[13px] mb-1" style="color:var(--muted)">Cave personnelle, version 8.2</p>
+        <p class="text-[13px] mb-1" style="color:var(--muted)">Cave personnelle, version 8.3</p>
         <h1 class="font-serif-display text-[28px] md:text-[34px] font-semibold leading-tight">Ma Cave</h1>
         <p id="storageIndicator" class="text-[12px] mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1" style="color:var(--muted)"></p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button onclick="openHelpModal()" aria-label="Sauvegarde et options" class="w-10 h-10 rounded-full border flex items-center justify-center transition" style="border-color:var(--line);color:var(--muted)">
+        <button onclick="openHelpModal()" aria-label="Sauvegarde et options" class="relative w-10 h-10 rounded-full border flex items-center justify-center transition" style="border-color:var(--line);color:var(--muted)">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span id="helpStatusBadge" aria-hidden="true" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2" style="border-color:var(--bg-950)"></span>
         </button>
         <button onclick="openQuickRemoveModal()" aria-label="Identifier une bouteille à retirer" title="Identifier une bouteille à retirer" class="w-10 h-10 rounded-full border flex items-center justify-center transition" style="border-color:var(--line);color:var(--muted)">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -59,6 +107,8 @@
         </button>
       </div>
     </header>
+
+    <div id="connectionAlertBanner" role="alert" aria-live="assertive" class="hidden mb-6 rounded-2xl p-4 shadow-xl transition-all"></div>
 
     <section class="mb-8 rounded-2xl p-5 md:p-6" style="background:var(--bg-900);border:1px solid var(--line)">
       <h2 class="font-serif-display text-[20px] md:text-[22px] mb-1" style="color:var(--gold)">Quel vin pour ce soir ?</h2>
@@ -97,6 +147,7 @@
   <div id="bottleModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeModal()">
     <div id="bottleModalContent" class="rounded-2xl w-full max-w-md p-6 shadow-2xl relative overflow-y-auto" style="background:var(--bg-900);border:1px solid var(--line);max-height:90vh;max-height:90dvh">
       <h2 id="modalTitle" class="font-serif-display text-[20px] mb-4" style="color:var(--gold)">Ajouter une bouteille</h2>
+      <div id="bottleModalConnNotice" class="hidden rounded-xl px-3.5 py-2.5 mb-3 text-[12px] leading-snug"></div>
       <form id="bottleForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
         <input type="hidden" id="bottleId">
 
@@ -226,10 +277,10 @@
     <div id="helpModalContent" class="rounded-2xl w-full max-w-md p-6 shadow-2xl relative overflow-y-auto" style="background:var(--bg-900);border:1px solid var(--line);max-height:90vh;max-height:90dvh">
       <h2 class="font-serif-display text-[20px] mb-3" style="color:var(--gold)">Sauvegarde & données</h2>
 
-      <div class="rounded-xl p-3 mb-3 text-[12.5px]" style="border:1px solid var(--line);color:var(--muted)">
-        <label class="flex items-start gap-3" style="color:var(--cream)"><input type="checkbox" id="redirectToggle" class="w-5 h-5 shrink-0" onchange="localStorage.setItem('driveRedirect', this.checked ? '1' : '0')">Connexion Google par redirection (si vous ne revenez pas sur l'appli)</label>
-        <p class="mt-2">Avant de cocher : Google Cloud Console, Identifiants, votre ID client OAuth, « URI de redirection autorisés », ajoutez exactement :</p>
-        <code id="redirectUriText" class="block mt-1 break-all select-all" style="color:var(--gold)"></code>
+      <div class="rounded-xl p-3 mb-4 text-[12.5px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--muted)">
+        <label class="flex items-start gap-3 cursor-pointer" style="color:var(--cream)"><input type="checkbox" id="redirectToggle" class="w-5 h-5 mt-0.5 shrink-0" style="accent-color:var(--gold)" onchange="setRedirectMode(this.checked)"><span>Connexion Google par redirection <span class="block text-[11.5px] font-normal mt-0.5" style="color:var(--muted)">Recommandé sur mobile Android / PWA si la fenêtre pop-up se bloque ou ne revient pas sur l'appli.</span></span></label>
+        <p class="mt-2 text-[11.5px]">À vérifier une fois dans Google Cloud Console → Identifiants → votre ID client OAuth → « URI de redirection autorisés », ajoutez exactement :</p>
+        <code id="redirectUriText" class="block mt-1 break-all select-all text-[11.5px] px-2 py-1 rounded" style="background:var(--bg-900);color:var(--gold)"></code>
       </div>
       <details class="mb-5 rounded-xl overflow-hidden" style="background:var(--bg-950);border:1px solid var(--line)">
         <summary class="cursor-pointer px-4 py-3 text-[13px] font-medium select-none" style="color:var(--gold)">📖 Mode d'emploi & dépannage IA</summary>
@@ -240,7 +291,7 @@
           <p><strong style="color:var(--cream)">Retirer une bouteille sortie :</strong> l'icône appareil photo dans l'en-tête ouvre un mode dédié — photographiez la bouteille servie, l'IA la retrouve dans votre cave et propose de la retirer d'un geste, sans avoir à la chercher dans la liste.</p>
           <p><strong style="color:var(--cream)">Bière & sans alcool :</strong> la catégorie Bière a son propre profil de dégustation (dont l'amertume). Une bière — ou un vin — sans alcool garde sa catégorie d'origine grâce à la case dédiée, et se filtre séparément avec "Sans alcool uniquement".</p>
           <p><strong style="color:var(--cream)">Filtrer par contenance ou type précis :</strong> le bouton "🔍 Filtres" ouvre un panneau à cases multiples — cochez par exemple 33cl et 25cl ensemble, ou Brune et Stout ensemble (uniquement les valeurs présentes dans la catégorie affichée). Une case "Non renseigné(e)" apparaît si certaines bouteilles n'ont pas encore ce champ rempli, pour choisir de les inclure ou non. Changer de catégorie réinitialise ces cases, puisque les valeurs disponibles changent.</p>
-          <p><strong style="color:var(--cream)">Connexion Google sur mobile / écran d'accueil :</strong> la fenêtre Google ne s'ouvre plus automatiquement au démarrage. Si la session temporaire (~1 h) a expiré, cliquez sur « Reconnecter » sous le titre. Sur iPhone en mode « écran d'accueil », si une pop-up Google ne se referme pas, ouvrez plutôt la page directement dans Safari.</p>
+          <p><strong style="color:var(--cream)">Connexion Google sur mobile (Android / iPhone) :</strong> pour des raisons de sécurité Google OAuth (application sans serveur dédié), la session Google dure environ 1 heure. La barre en haut de l'écran reste visible en permanence : verte quand tout est synchronisé, ambre 10 minutes avant l'expiration, rouge dès que la session a expiré et orange hors ligne (ex. en cave). Vos modifications sont toujours enregistrées sur l'appareil et un badge indique celles en attente d'envoi vers Drive. Sur Chrome Android, si la fenêtre pop-up se bloque, activez la « Connexion Google par redirection » ci-dessus. Sur iPhone en mode « écran d'accueil », préférez Safari si une pop-up reste figée.</p>
           <p><strong style="color:var(--cream)">Comment marche l'IA :</strong> Gemini est utilisé en priorité. S'il échoue ou tarde, l'appli passe automatiquement à Groq et OpenRouter si leurs clés sont renseignées. Un message <span style="color:var(--gold)">↩️ Secours utilisé</span> apparaît alors sous le résultat.</p>
           <p><strong style="color:var(--cream)">Compléter les fiches existantes :</strong> le bouton "🪄 Compléter les fiches incomplètes" (plus bas) relance l'IA sur les bouteilles ayant déjà une photo mais des champs vides — jamais sur celles sans photo, pour ne rien inventer à partir du seul nom.</p>
           <p><strong style="color:var(--cream)">Si l'IA échoue :</strong> le message donne la cause précise. Les plus fréquentes — clé invalide (à revérifier ci-dessous), quota gratuit épuisé (OpenRouter sans crédit : 50 requêtes/jour tous modèles confondus, y compris les échecs — réessayez plus tard, ou achetez 10$ de crédit une fois pour passer à 1000/jour), ou restriction "Zero Data Retention" activée sur le workspace OpenRouter (à assouplir sur openrouter.ai, Guardrails → Model & Provider Access, pour les modèles gratuits). Dans tous les cas, la fiche reste utilisable en saisie manuelle.</p>
@@ -323,6 +374,7 @@
     <div id="quickRemoveModalContent" class="rounded-2xl w-full max-w-md p-6 shadow-2xl relative overflow-y-auto" style="background:var(--bg-900);border:1px solid var(--line);max-height:90vh;max-height:90dvh">
       <h2 class="font-serif-display text-[20px] mb-1" style="color:var(--gold)">Retirer une bouteille</h2>
       <p class="text-[12.5px] mb-4" style="color:var(--muted)">Photographiez l'étiquette de la bouteille que vous venez de sortir : l'IA la recherche dans votre cave pour que vous puissiez la retirer d'un geste, sans avoir à la chercher dans la liste.</p>
+      <div id="quickRemoveConnNotice" class="hidden rounded-xl px-3.5 py-2.5 mb-3 text-[12px] leading-snug"></div>
 
       <div class="p-4 rounded-xl" style="background:var(--bg-950);border:1px solid var(--line)">
         <input type="file" id="quickRemovePhotoInput" accept="image/*" capture="environment" class="w-full text-[12px] cursor-pointer" style="color:var(--muted)">
@@ -620,35 +672,157 @@
 
   let pickerLoaded = false;
 
+  // Helpers localStorage / sessionStorage sécurisés (navigation privée Android / quota)
+  function safeGet(store, key){
+    try { return store.getItem(key); } catch(e){ return null; }
+  }
+  function safeSet(store, key, val){
+    try { store.setItem(key, val); return true; } catch(e){ return false; }
+  }
+  function safeRemove(store, key){
+    try { store.removeItem(key); } catch(e){}
+  }
+
+  function lsGet(k){ return safeGet(localStorage, k); }
+  function lsSet(k, v){ return safeSet(localStorage, k, v); }
+  function lsRemove(k){ safeRemove(localStorage, k); }
+
+  function fetchWithTimeout(url, options, timeoutMs){
+    const ms = timeoutMs || 15000;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    const merged = Object.assign({}, options || {}, { signal: ctrl.signal });
+    return fetch(url, merged).finally(() => clearTimeout(timer));
+  }
+
+  function generateOAuthState(){
+    const bytes = new Uint8Array(24);
+    if (window.crypto && window.crypto.getRandomValues){
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function timingSafeEqual(a, b){
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  function isAndroidUA(){
+    return /Android/i.test(navigator.userAgent || '');
+  }
+
+  function isRedirectMode(){
+    return lsGet('driveRedirect') === '1';
+  }
+
+  function setRedirectMode(enabled){
+    lsSet('driveRedirect', enabled ? '1' : '0');
+    const cb = document.getElementById('redirectToggle');
+    if (cb) cb.checked = !!enabled;
+    Drive.clearAuthError();
+    updateConnectionUI();
+    renderHelpDriveSection();
+    showToast(enabled ? 'Mode redirection activé' : 'Mode pop-up activé');
+  }
+
+  function caveSignature(list){
+    return sanitizeBottleList(list)
+      .map(b => `${b.id}:${b.updatedAt || 0}:${b.deleted ? 1 : 0}:${b.qty || 0}`)
+      .sort()
+      .join('|');
+  }
+
+  function formatRelativeTime(ts){
+    if (!ts || !Number.isFinite(ts)) return 'jamais';
+    const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (diffSec < 45) return "à l'instant";
+    const diffMin = Math.round(diffSec / 60);
+    if (diffMin < 60) return `il y a ${diffMin} min`;
+    const d = new Date(ts);
+    const now = new Date();
+    const hhmm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return `à ${hhmm}`;
+    const yest = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === yest.toDateString()) return `hier à ${hhmm}`;
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + hhmm;
+  }
+
+  function formatRemainingMinutes(ms){
+    if (ms <= 0) return 'expirée';
+    const min = Math.ceil(ms / 60000);
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    const r = min % 60;
+    return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`;
+  }
+
+  const STATE_TTL_MS = 10 * 60 * 1000;
+  const EXPIRING_SOON_MS = 10 * 60 * 1000;
+  const AUTO_SYNC_INTERVAL_MS = 2 * 60 * 1000;
+
+  let syncInFlight = false;
+  let syncQueued = false;
+  let syncQueuedOpts = { interactive: false, notify: false };
+  let authInProgress = false;
+  let statusTickTimer = null;
+  let expirySoonTimer = null;
+  let expiryExactTimer = null;
+
   const Drive = {
     tokenClient: null,
     accessToken: null,
     tokenExpiry: 0,
     fileId: null,
+    fileName: null,
     email: null,
+    lastSyncedAt: 0,
+    pendingSyncCount: 0,
+    lastSyncError: '',
+    lastAuthError: null,
+    popupFailedOnce: false,
     ready: false,
     signedIn: false,
+    gisFailed: false,
     _pendingAuth: null,
 
     init(){
-      this.fileId = localStorage.getItem('driveFileId') || null;
-      this.email = localStorage.getItem('driveEmail') || null;
-      this.signedIn = localStorage.getItem('driveSignedIn') === '1';
-
-      // Restaure un jeton encore valide dans l'onglet courant (évite toute
-      // pop-up lors d'un rafraîchissement de page dans l'heure qui suit).
-      try {
-        const cachedTok = localStorage.getItem('driveAccessToken');
-        const cachedExp = parseInt(localStorage.getItem('driveTokenExpiry') || '0', 10);
-        if (cachedTok && cachedExp > Date.now()){
-          this.accessToken = cachedTok;
-          this.tokenExpiry = cachedExp;
-        } else {
-          this.clearCachedToken();
-        }
-      } catch(e){}
-
+      this.syncFromStorage();
+      this.gisFailed = !!window.__gisFailed;
       this.ensureInit();
+    },
+
+    syncFromStorage(){
+      this.fileId = lsGet('driveFileId') || null;
+      this.fileName = lsGet('driveFileName') || null;
+      this.email = lsGet('driveEmail') || null;
+      this.signedIn = lsGet('driveSignedIn') === '1';
+      this.lastSyncedAt = parseInt(lsGet('driveLastSyncedAt') || '0', 10) || 0;
+      this.pendingSyncCount = Math.max(0, parseInt(lsGet('drivePendingSync') || '0', 10) || 0);
+
+      // Restaure le jeton temporaire encore valide (survit aux rechargements
+      // et fermetures brèves dans la fenêtre d'une heure).
+      // NOTE SÉCURITÉ : sans backend dédié, un access_token SPA ne peut pas
+      // être stocké en cookie HttpOnly ; la CSP et referrer-policy limitent
+      // l'exposition, et le jeton expire côté Google au bout d'~1 h.
+      const cachedTok = lsGet('driveAccessToken');
+      const cachedExp = parseInt(lsGet('driveTokenExpiry') || '0', 10) || 0;
+      if (cachedTok && cachedExp > Date.now()){
+        this.accessToken = cachedTok;
+        this.tokenExpiry = cachedExp;
+      } else {
+        this.accessToken = null;
+        this.tokenExpiry = 0;
+        if (cachedTok || cachedExp){
+          lsRemove('driveAccessToken');
+          lsRemove('driveTokenExpiry');
+        }
+      }
+      this.scheduleTimers();
     },
 
     ensureInit(){
@@ -659,75 +833,355 @@
         this.tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: GOOGLE_CLIENT_ID,
           scope: DRIVE_SCOPE,
+          include_granted_scopes: true,
           callback: (resp) => this._handleAuthCallback(resp),
           error_callback: (err) => this._handleAuthError(err)
         });
         this.ready = true;
+        this.gisFailed = false;
         return true;
       } catch(e){
-        console.error(e);
+        console.error('GIS init error', e);
         this.ready = false;
         return false;
       }
     },
 
+    reloadGisIfNeeded(){
+      if (window.google && google.accounts && google.accounts.oauth2){
+        this.ensureInit();
+        return;
+      }
+      if (!this.isOnline() || location.protocol === 'file:' || !DRIVE_CONFIGURED) return;
+      const existing = document.getElementById('gisScript');
+      if (existing && !window.__gisFailed) return;
+      window.__gisFailed = false;
+      this.gisFailed = false;
+      const s = document.createElement('script');
+      s.id = 'gisScriptReloaded';
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.defer = true;
+      s.onload = () => {
+        window.__gisLoaded = true;
+        window.__gisFailed = false;
+        this.ensureInit();
+        updateConnectionUI();
+      };
+      s.onerror = () => {
+        window.__gisFailed = true;
+        this.gisFailed = true;
+        updateConnectionUI();
+      };
+      document.head.appendChild(s);
+    },
+
     _handleAuthCallback(resp){
       const pending = this._pendingAuth;
       this._pendingAuth = null;
+      authInProgress = false;
       if (pending && pending.timer) clearTimeout(pending.timer);
       try { window.focus(); } catch(e){}
       if (!pending) return;
       if (!resp || resp.error || !resp.access_token){
-        pending.reject(resp || { error: 'no_token' });
+        const errCode = (resp && resp.error) || 'no_token';
+        const msg = errCode === 'access_denied'
+          ? "Autorisation refusée sur l'écran Google."
+          : 'Aucun jeton reçu de Google (' + errCode + ').';
+        this.setAuthError(errCode, msg);
+        pending.reject({ type: errCode, message: msg });
         return;
       }
+      // Vérifie que l'utilisateur n'a pas décoché la permission Drive (consentement granulaire Google)
+      if (window.google && google.accounts && google.accounts.oauth2 && typeof google.accounts.oauth2.hasGrantedAllScopes === 'function'){
+        if (!google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)){
+          const msg = 'Permission Google Drive non accordée — cochez la case Drive lors de la connexion.';
+          this.setAuthError('missing_scope', msg);
+          pending.reject({ type: 'missing_scope', message: msg });
+          return;
+        }
+      }
+      const expiresInSec = Number(resp.expires_in) || 3600;
+      const safeLifetimeMs = Math.max(30, expiresInSec - 60) * 1000;
       this.accessToken = resp.access_token;
-      this.tokenExpiry = Date.now() + (resp.expires_in * 1000) - 60000;
-      try {
-        localStorage.setItem('driveAccessToken', this.accessToken);
-        localStorage.setItem('driveTokenExpiry', String(this.tokenExpiry));
-      } catch(e){}
+      this.tokenExpiry = Date.now() + safeLifetimeMs;
+      lsSet('driveAccessToken', this.accessToken);
+      lsSet('driveTokenExpiry', String(this.tokenExpiry));
+      this.clearAuthError();
+      this.lastSyncError = '';
+      this.popupFailedOnce = false;
+      this.scheduleTimers();
       pending.resolve(resp);
     },
 
     _handleAuthError(err){
       const pending = this._pendingAuth;
       this._pendingAuth = null;
+      authInProgress = false;
       if (pending && pending.timer) clearTimeout(pending.timer);
       try { window.focus(); } catch(e){}
+      const type = (err && err.type) || 'unknown';
+      if (type === 'popup_failed_to_open'){
+        this.popupFailedOnce = true;
+        this.setAuthError(type, 'Fenêtre Google bloquée par le navigateur.');
+      } else if (type === 'popup_closed'){
+        this.setAuthError(type, 'Fenêtre de connexion fermée avant la validation.');
+      } else {
+        this.setAuthError(type, 'Échec de connexion Google (' + type + ').');
+      }
       if (!pending) return;
-      pending.reject(err || { type: 'unknown' });
+      pending.reject(err || { type });
+    },
+
+    isOnline(){
+      return navigator.onLine !== false;
     },
 
     hasValidToken(){
       return !!(this.accessToken && Date.now() < this.tokenExpiry);
     },
 
+    getTokenRemainingMs(){
+      if (!this.accessToken || !this.tokenExpiry) return 0;
+      return Math.max(0, this.tokenExpiry - Date.now());
+    },
+
     clearCachedToken(){
       this.accessToken = null;
       this.tokenExpiry = 0;
-      try {
-        localStorage.removeItem('driveAccessToken');
-        localStorage.removeItem('driveTokenExpiry');
-      } catch(e){}
+      lsRemove('driveAccessToken');
+      lsRemove('driveTokenExpiry');
+      this.clearExpiryTimers();
     },
 
-    // IMPORTANT : prompt '' n'empêche pas Google Identity Services d'ouvrir
-    // une fenêtre sur mobile/Safari si le navigateur ne renvoie pas le cookie.
-    // On n'appelle donc requestToken() QUE depuis un clic explicite.
-    requestToken(promptMode){
-      if (localStorage.getItem('driveRedirect') === '1'){
-        startRedirectLogin();
+    clearExpiryTimers(){
+      if (expirySoonTimer){ clearTimeout(expirySoonTimer); expirySoonTimer = null; }
+      if (expiryExactTimer){ clearTimeout(expiryExactTimer); expiryExactTimer = null; }
+    },
+
+    scheduleTimers(){
+      this.clearExpiryTimers();
+      if (!this.hasValidToken()) return;
+      const rem = this.getTokenRemainingMs();
+      if (rem > EXPIRING_SOON_MS){
+        expirySoonTimer = setTimeout(() => {
+          updateConnectionUI();
+        }, rem - EXPIRING_SOON_MS + 100);
+      }
+      expiryExactTimer = setTimeout(() => {
+        if (!this.hasValidToken()){
+          this.clearCachedToken();
+          updateConnectionUI();
+          if (this.signedIn && this.fileId){
+            showToast('Session Google expirée — cliquez « Reconnecter »', 'error');
+          }
+        }
+      }, rem + 150);
+    },
+
+    markPendingChange(){
+      if (!this.signedIn || !this.fileId) return;
+      this.pendingSyncCount = (this.pendingSyncCount || 0) + 1;
+      lsSet('drivePendingSync', String(this.pendingSyncCount));
+      updateConnectionUI();
+    },
+
+    markSynced(){
+      this.lastSyncedAt = Date.now();
+      this.pendingSyncCount = 0;
+      this.lastSyncError = '';
+      lsSet('driveLastSyncedAt', String(this.lastSyncedAt));
+      lsSet('drivePendingSync', '0');
+    },
+
+    setSyncError(msg){
+      this.lastSyncError = msg || '';
+    },
+
+    setAuthError(type, message){
+      this.lastAuthError = { type, message, at: Date.now() };
+      updateConnectionUI();
+    },
+
+    clearAuthError(){
+      this.lastAuthError = null;
+    },
+
+    getConnectionState(){
+      const pending = this.pendingSyncCount || 0;
+      if (!DRIVE_CONFIGURED || location.protocol === 'file:'){
+        return {
+          code: 'unconfigured',
+          tone: 'local',
+          shortLabel: 'Mode local',
+          label: 'Google Drive non configuré',
+          detail: location.protocol === 'file:' ? 'Ouvrez via https pour activer Drive.' : 'Configurez votre ID client Google.',
+          showBanner: false,
+          needsReconnect: false,
+          pendingCount: 0,
+          remainingMs: 0
+        };
+      }
+      if (syncInFlight){
+        return {
+          code: 'syncing',
+          tone: 'syncing',
+          shortLabel: 'Synchronisation…',
+          label: 'Synchronisation avec Google Drive…',
+          detail: pending > 0 ? `Envoi de ${pending} modification${pending > 1 ? 's' : ''} en cours` : 'Vérification des nouveautés',
+          showBanner: false,
+          needsReconnect: false,
+          pendingCount: pending,
+          remainingMs: this.getTokenRemainingMs()
+        };
+      }
+      if (!this.signedIn){
+        return {
+          code: 'local',
+          tone: 'local',
+          shortLabel: 'Non connecté · local',
+          label: 'Non connecté à Google Drive',
+          detail: 'Vos bouteilles sont sauvegardées sur cet appareil uniquement.',
+          showBanner: false,
+          needsReconnect: false,
+          pendingCount: 0,
+          remainingMs: 0
+        };
+      }
+      if (!this.isOnline()){
+        const expiredToo = this.fileId && !this.hasValidToken();
+        return {
+          code: 'offline',
+          tone: 'offline',
+          shortLabel: 'HORS LIGNE',
+          label: 'Pas de connexion internet',
+          detail: expiredToo
+            ? 'Session Google à renouveler dès le retour du réseau.'
+            : 'Modifications conservées sur cet appareil et synchronisées automatiquement au retour du réseau.',
+          showBanner: true,
+          bannerTitle: 'Hors ligne — sauvegarde locale active',
+          bannerBody: expiredToo
+            ? 'Vous êtes actuellement sans réseau et votre session Google a expiré. Vos bouteilles restent enregistrées sur ce téléphone ; reconnectez-vous dès que vous captez.'
+            : 'Vous êtes actuellement sans réseau. Continuez normalement : vos ajouts et retraits sont mis en attente et seront envoyés automatiquement à Google Drive dès le retour de la connexion.',
+          needsReconnect: expiredToo,
+          pendingCount: pending,
+          remainingMs: this.getTokenRemainingMs()
+        };
+      }
+      if (!this.fileId){
+        return {
+          code: 'nofile',
+          tone: 'warn',
+          shortLabel: 'Aucune cave liée',
+          label: 'Google connecté — aucune cave liée',
+          detail: 'Créez une cave partagée ou rejoignez celle déjà créée.',
+          showBanner: true,
+          bannerTitle: 'Aucune cave Google Drive liée',
+          bannerBody: "Votre compte Google est connecté, mais aucun fichier de cave partagée n'est encore associé à cet appareil.",
+          needsReconnect: false,
+          pendingCount: 0,
+          remainingMs: this.getTokenRemainingMs()
+        };
+      }
+      if (!this.hasValidToken()){
+        const authErrMsg = this.lastAuthError && this.lastAuthError.message ? this.lastAuthError.message : '';
+        return {
+          code: 'expired',
+          tone: 'danger',
+          shortLabel: 'DÉCONNECTÉ',
+          label: 'Non connecté à Google Drive',
+          detail: authErrMsg || 'Session temporaire (~1 h) expirée — la synchronisation est interrompue.',
+          showBanner: true,
+          bannerTitle: 'Déconnecté de Google Drive — synchronisation en pause',
+          bannerBody: (authErrMsg ? authErrMsg + ' ' : '') +
+            "Vos bouteilles sont toujours en sécurité sur cet appareil, mais ne sont plus partagées ni sauvegardées sur Drive tant que vous n'êtes pas reconnecté.",
+          needsReconnect: true,
+          pendingCount: pending,
+          remainingMs: 0
+        };
+      }
+      if (this.lastSyncError){
+        return {
+          code: 'error',
+          tone: 'danger',
+          shortLabel: 'ERREUR SYNC',
+          label: 'Synchronisation Drive en erreur',
+          detail: this.lastSyncError,
+          showBanner: true,
+          bannerTitle: 'Échec de synchronisation Google Drive',
+          bannerBody: `${this.lastSyncError}. Vos données locales sont préservées et n'écrasent pas la cave distante.`,
+          needsReconnect: false,
+          pendingCount: pending,
+          remainingMs: this.getTokenRemainingMs()
+        };
+      }
+      const rem = this.getTokenRemainingMs();
+      if (rem <= EXPIRING_SOON_MS){
+        return {
+          code: 'expiring',
+          tone: 'warn',
+          shortLabel: `Expire dans ${formatRemainingMinutes(rem)}`,
+          label: `Session Google expire dans ${formatRemainingMinutes(rem)}`,
+          detail: 'Prolongez maintenant en un geste pour éviter toute coupure.',
+          showBanner: true,
+          bannerTitle: `Votre session Google expire dans ${formatRemainingMinutes(rem)}`,
+          bannerBody: 'Google limite la durée de chaque connexion navigateur à 1 heure. Prolongez-la dès maintenant pour rester synchronisé sans interruption.',
+          needsReconnect: true,
+          pendingCount: pending,
+          remainingMs: rem
+        };
+      }
+      if (pending > 0){
+        return {
+          code: 'pending',
+          tone: 'warn',
+          shortLabel: `${pending} en attente`,
+          label: `${pending} modification${pending > 1 ? 's' : ''} en attente d'envoi`,
+          detail: 'Appuyez sur Synchroniser pour envoyer vers Google Drive.',
+          showBanner: true,
+          bannerTitle: `${pending} modification${pending > 1 ? 's' : ''} non encore envoyée${pending > 1 ? 's' : ''}`,
+          bannerBody: 'Votre session est active mais certaines modifications locales attendent encore leur envoi vers Google Drive.',
+          needsReconnect: false,
+          pendingCount: pending,
+          remainingMs: rem
+        };
+      }
+      return {
+        code: 'synced',
+        tone: 'ok',
+        shortLabel: this.lastSyncedAt ? `Sync ${formatRelativeTime(this.lastSyncedAt)}` : 'Connecté',
+        label: 'Google Drive connecté et synchronisé',
+        detail: this.lastSyncedAt ? `Dernière synchro ${formatRelativeTime(this.lastSyncedAt)}` : 'Synchronisation active',
+        showBanner: false,
+        needsReconnect: false,
+        pendingCount: 0,
+        remainingMs: rem
+      };
+    },
+
+    // IMPORTANT : en mode Token GIS, requestAccessToken() doit toujours être
+    // appelé de manière synchrone depuis un clic utilisateur (Android/iOS).
+    requestToken(promptMode, action){
+      if (!this.isOnline()){
+        const err = { type: 'offline', message: 'Pas de connexion internet' };
+        this.setAuthError('offline', err.message);
+        return Promise.reject(err);
+      }
+      if (isRedirectMode()){
+        startRedirectLogin(action || 'reconnect');
         return new Promise(() => {});
       }
       if (!this.ensureInit()){
-        return Promise.reject({ type: 'not_initialized', message: 'Service Google non chargé' });
+        this.reloadGisIfNeeded();
+        const err = { type: 'not_initialized', message: 'Service Google en cours de chargement — réessayez dans 2 secondes.' };
+        this.setAuthError('not_initialized', err.message);
+        return Promise.reject(err);
       }
       if (this._pendingAuth){
-        if (Date.now() - this._pendingAuth.at < 4000) return this._pendingAuth.promise;
-        // Fenêtre fermée sans réponse : on repart de zéro au lieu de bloquer 2 minutes.
+        if (Date.now() - this._pendingAuth.at < 3000) return this._pendingAuth.promise;
         const old = this._pendingAuth; this._pendingAuth = null;
-        clearTimeout(old.timer); old.reject({ type: 'superseded' });
+        if (old.timer) clearTimeout(old.timer);
+        old.reject({ type: 'superseded' });
       }
 
       let resolveFn, rejectFn;
@@ -738,37 +1192,47 @@
       const timer = setTimeout(() => {
         if (this._pendingAuth && this._pendingAuth.promise === promise){
           this._pendingAuth = null;
-          rejectFn({ type: 'timeout', message: 'Délai dépassé — fenêtre fermée ou bloquée' });
+          authInProgress = false;
+          this.popupFailedOnce = true;
+          const msg = 'Fenêtre Google fermée ou sans réponse.';
+          this.setAuthError('timeout', msg);
+          rejectFn({ type: 'timeout', message: msg });
         }
-      }, 120000);
+      }, 90000);
 
+      authInProgress = true;
       this._pendingAuth = { at: Date.now(), promise, resolve: resolveFn, reject: rejectFn, timer };
+      updateConnectionUI();
 
       const overrideConfig = { prompt: promptMode !== undefined ? promptMode : '' };
-      if (this.email) overrideConfig.login_hint = this.email;
+      if (this.email && promptMode !== 'select_account') overrideConfig.login_hint = this.email;
 
       try {
         this.tokenClient.requestAccessToken(overrideConfig);
       } catch(e){
         clearTimeout(timer);
         this._pendingAuth = null;
+        authInProgress = false;
+        this.popupFailedOnce = true;
+        this.setAuthError('exception', "Impossible d'ouvrir la fenêtre Google.");
+        updateConnectionUI();
         return Promise.reject(e);
       }
       return promise;
     },
 
-    // Doit rester synchrone jusqu'à requestToken() pour préserver le geste
-    // utilisateur (clic) sur Safari/iOS.
     ensureToken(allowInteractive, forceConsent){
       if (this.hasValidToken()) return Promise.resolve(true);
       if (!allowInteractive) return Promise.resolve(false);
-      const mode = forceConsent ? 'consent' : (this.signedIn ? '' : 'consent');
-      return this.requestToken(mode).then(
+      const mode = forceConsent ? 'consent' : (this.signedIn && this.email ? '' : 'select_account');
+      return this.requestToken(mode, 'reconnect').then(
         () => true,
         (err) => {
           console.warn('Authentification Google interrompue', err);
           if (err && err.type === 'popup_failed_to_open'){
-            showToast('Fenêtre Google bloquée — autorisez les pop-ups ou ouvrez dans Safari', 'error');
+            showToast('Fenêtre Google bloquée — activez le mode redirection', 'error');
+          } else if (err && err.type === 'missing_scope'){
+            showToast(err.message, 'error');
           }
           return false;
         }
@@ -780,108 +1244,187 @@
     },
 
     disconnect(){
+      const oldToken = this.accessToken;
+      if (oldToken && this.isOnline()){
+        try {
+          if (window.google && google.accounts && google.accounts.oauth2 && typeof google.accounts.oauth2.revoke === 'function'){
+            google.accounts.oauth2.revoke(oldToken, () => {});
+          } else {
+            fetchWithTimeout('https://oauth2.googleapis.com/revoke', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: 'token=' + encodeURIComponent(oldToken)
+            }, 6000).catch(() => {});
+          }
+        } catch(e){}
+      }
       this.signedIn = false;
       this.clearCachedToken();
       this.fileId = null;
+      this.fileName = null;
       this.email = null;
-      localStorage.removeItem('driveSignedIn');
-      localStorage.removeItem('driveFileId');
-      localStorage.removeItem('driveEmail');
+      this.lastSyncedAt = 0;
+      this.pendingSyncCount = 0;
+      this.lastSyncError = '';
+      this.lastAuthError = null;
+      lsRemove('driveSignedIn');
+      lsRemove('driveFileId');
+      lsRemove('driveFileName');
+      lsRemove('driveEmail');
+      lsRemove('driveLastSyncedAt');
+      lsRemove('drivePendingSync');
     },
 
     unlinkFile(){
       this.fileId = null;
-      localStorage.removeItem('driveFileId');
+      this.fileName = null;
+      this.pendingSyncCount = 0;
+      this.lastSyncError = '';
+      lsRemove('driveFileId');
+      lsRemove('driveFileName');
+      lsRemove('drivePendingSync');
+    },
+
+    setFile(id, name){
+      this.fileId = id;
+      lsSet('driveFileId', id);
+      if (name){
+        this.fileName = name;
+        lsSet('driveFileName', name);
+      }
+      this.lastSyncError = '';
     },
 
     async fetchProfile(){
-      if (!this.hasValidToken()) return;
+      if (!this.hasValidToken() || !this.isOnline()) return;
       try {
-        // /drive/v3/about fonctionne directement avec le scope drive, sans
-        // nécessiter de scope userinfo/email supplémentaire.
-        const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+        const r = await fetchWithTimeout('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
           headers:{ Authorization:'Bearer ' + this.accessToken }
-        });
+        }, 10000);
+        if (r.status === 401){ this.clearCachedToken(); return; }
         if (r.ok){
           const j = await r.json();
           const email = j && j.user && j.user.emailAddress ? j.user.emailAddress : null;
           if (email){
             this.email = email;
-            localStorage.setItem('driveEmail', email);
+            lsSet('driveEmail', email);
           }
         }
       } catch(e){}
     },
 
+    // Retourne un statut explicite pour ne JAMAIS délier le fichier sur erreur réseau/5xx !
     async verifyFile(fileId){
-      if (!this.hasValidToken()) return false;
+      if (!this.isOnline()) return { status: 'network', name: null };
+      if (!this.hasValidToken()) return { status: 'auth', name: null };
       try {
-        const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,trashed`, {
+        const r = await fetchWithTimeout(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,trashed`, {
           headers:{ Authorization:'Bearer ' + this.accessToken }
-        });
-        if (r.status === 401){ this.clearCachedToken(); return false; }
-        if (!r.ok) return false;
+        }, 12000);
+        if (r.status === 401){ this.clearCachedToken(); return { status: 'auth', name: null }; }
+        if (r.status === 403) return { status: 'forbidden', name: null };
+        if (r.status === 404) return { status: 'missing', name: null };
+        if (!r.ok) return { status: 'network', name: null };
         const j = await r.json();
-        return !!(j && j.id && !j.trashed);
-      } catch(e){ return false; }
+        if (!j || !j.id) return { status: 'missing', name: null };
+        if (j.trashed) return { status: 'trashed', name: j.name || null };
+        if (j.name && fileId === this.fileId){
+          this.fileName = j.name;
+          lsSet('driveFileName', j.name);
+        }
+        return { status: 'ok', name: j.name || null };
+      } catch(e){
+        return { status: 'network', name: null };
+      }
     },
 
     async createFile(payload){
       const metadata = { name: DRIVE_FILENAME, mimeType: 'application/json' };
       const boundary = 'macave314159265';
       const body =
-        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
-        `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(payload)}\r\n--${boundary}--`;
-      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+        `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+${JSON.stringify(metadata)}
+` +
+        `--${boundary}
+Content-Type: application/json
+
+${JSON.stringify(payload)}
+--${boundary}--`;
+      const res = await fetchWithTimeout('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + this.accessToken, 'Content-Type': `multipart/related; boundary=${boundary}` },
         body
-      });
+      }, 25000);
       if (res.status === 401) this.clearCachedToken();
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json && json.error ? json.error.message : 'création impossible');
-      return json.id;
+      return { id: json.id, name: json.name || DRIVE_FILENAME };
     },
 
-    // Retourne explicitement { ok, data, status } afin de ne jamais écraser le
-    // fichier distant avec [] si la lecture réseau échoue.
+    // Retourne explicitement { ok, data?, status?, reason?, message? }
     async pull(){
-      if (!this.hasValidToken() || !this.fileId) return { ok: false, reason: 'auth' };
+      if (!this.isOnline()) return { ok: false, reason: 'offline', message: 'Pas de connexion internet' };
+      if (!this.hasValidToken() || !this.fileId) return { ok: false, reason: 'auth', message: 'Session Google expirée' };
       try {
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(this.fileId)}?alt=media`, {
+        const res = await fetchWithTimeout(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(this.fileId)}?alt=media`, {
           headers:{ Authorization:'Bearer ' + this.accessToken }
-        });
+        }, 25000);
         if (res.status === 401){
           this.clearCachedToken();
-          return { ok: false, status: 401, reason: 'auth' };
+          return { ok: false, status: 401, reason: 'auth', message: 'Session Google expirée' };
         }
-        if (!res.ok) return { ok: false, status: res.status, reason: 'http' };
+        if (res.status === 403){
+          return { ok: false, status: 403, reason: 'forbidden', message: 'Accès refusé au fichier Drive (vérifiez le partage)' };
+        }
+        if (res.status === 404){
+          return { ok: false, status: 404, reason: 'missing', message: 'Fichier Drive introuvable ou déplacé dans la corbeille' };
+        }
+        if (!res.ok){
+          return { ok: false, status: res.status, reason: 'http', message: `Google Drive indisponible (erreur ${res.status})` };
+        }
         const text = await res.text();
         if (!text.trim()) return { ok: true, data: { bottles: [] } };
         const parsed = JSON.parse(text);
         if (!parsed || !Array.isArray(parsed.bottles)){
-          return { ok: false, reason: 'format' };
+          return { ok: false, reason: 'format', message: 'Contenu du fichier Drive invalide' };
         }
         return { ok: true, data: parsed };
       } catch(e){
         console.error('Drive.pull failed', e);
-        return { ok: false, reason: 'network' };
+        const isAbort = e && e.name === 'AbortError';
+        return { ok: false, reason: 'network', message: isAbort ? 'Délai réseau dépassé (Drive ne répond pas)' : 'Connexion Drive interrompue' };
       }
     },
 
     async push(payload){
-      if (!this.hasValidToken() || !this.fileId) return false;
+      if (!this.isOnline()) return { ok: false, reason: 'offline', message: 'Pas de connexion internet' };
+      if (!this.hasValidToken() || !this.fileId) return { ok: false, reason: 'auth', message: 'Session Google expirée' };
       try {
-        const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(this.fileId)}?uploadType=media`, {
+        const res = await fetchWithTimeout(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(this.fileId)}?uploadType=media`, {
           method: 'PATCH',
           headers: { Authorization: 'Bearer ' + this.accessToken, 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
-        });
-        if (res.status === 401){ this.clearCachedToken(); return false; }
-        return res.ok;
+        }, 30000);
+        if (res.status === 401){
+          this.clearCachedToken();
+          return { ok: false, status: 401, reason: 'auth', message: 'Session Google expirée' };
+        }
+        if (res.status === 403){
+          return { ok: false, status: 403, reason: 'forbidden', message: 'Écriture refusée sur Drive (droits de modification requis)' };
+        }
+        if (res.status === 404){
+          return { ok: false, status: 404, reason: 'missing', message: 'Fichier Drive introuvable' };
+        }
+        if (!res.ok){
+          return { ok: false, status: res.status, reason: 'http', message: `Échec de l'envoi Drive (erreur ${res.status})` };
+        }
+        return { ok: true };
       } catch(e){
         console.error('Drive.push failed', e);
-        return false;
+        const isAbort = e && e.name === 'AbortError';
+        return { ok: false, reason: 'network', message: isAbort ? 'Envoi Drive trop lent (délai dépassé)' : "Connexion Drive interrompue pendant l'envoi" };
       }
     },
 
@@ -889,11 +1432,11 @@
       const ok = await this.ensureToken(true);
       if (!ok || !this.fileId) return false;
       try {
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(this.fileId)}/permissions?sendNotificationEmail=true`, {
+        const res = await fetchWithTimeout(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(this.fileId)}/permissions?sendNotificationEmail=true`, {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + this.accessToken, 'Content-Type': 'application/json' },
           body: JSON.stringify({ role: 'writer', type: 'user', emailAddress: email })
-        });
+        }, 15000);
         if (res.status === 401) this.clearCachedToken();
         return res.ok;
       } catch(e){ console.error(e); return false; }
@@ -1105,156 +1648,508 @@
   }
 
   const redirectUri = () => location.origin + location.pathname;
-  function startRedirectLogin(){
-    const state = Date.now().toString(36) + Math.random().toString(36).slice(2);
-    localStorage.setItem('driveOauthState', state);
-    const p = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: redirectUri(), response_type: 'token', scope: DRIVE_SCOPE, include_granted_scopes: 'true', state });
-    if (Drive.email) p.set('login_hint', Drive.email);
+
+  function startRedirectLogin(action){
+    const state = generateOAuthState();
+    const record = JSON.stringify({ s: state, t: Date.now(), action: action || 'reconnect' });
+    safeSet(sessionStorage, 'driveOauthState', record);
+    lsSet('driveOauthState', record);
+    const p = new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID,
+      redirect_uri: redirectUri(),
+      response_type: 'token',
+      scope: DRIVE_SCOPE,
+      include_granted_scopes: 'true',
+      state
+    });
+    if (Drive.email && action !== 'switch') p.set('login_hint', Drive.email);
+    if (action === 'connect') p.set('prompt', 'consent');
+    else if (action === 'switch') p.set('prompt', 'select_account');
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p);
   }
+
   async function handleRedirectReturn(){
     if (!/(access_token|error)=/.test(location.hash)) return false;
     const p = new URLSearchParams(location.hash.slice(1));
-    const expected = localStorage.getItem('driveOauthState');
-    localStorage.removeItem('driveOauthState');
+    const rawState = safeGet(sessionStorage, 'driveOauthState') || lsGet('driveOauthState');
+    safeRemove(sessionStorage, 'driveOauthState');
+    lsRemove('driveOauthState');
     history.replaceState(null, '', redirectUri() + location.search);
-    if (!expected || p.get('state') !== expected || !p.get('access_token')){
-      showToast('Connexion Google non aboutie', 'error');
+
+    const errParam = p.get('error');
+    if (errParam){
+      const msg = errParam === 'access_denied'
+        ? 'Connexion Google refusée.'
+        : 'Connexion Google interrompue (' + errParam + ').';
+      Drive.setAuthError(errParam, msg);
+      showToast(msg, 'error');
       return false;
     }
-    Drive.accessToken = p.get('access_token');
-    Drive.tokenExpiry = Date.now() + Number(p.get('expires_in') || 3600) * 1000 - 60000;
-    localStorage.setItem('driveAccessToken', Drive.accessToken);
-    localStorage.setItem('driveTokenExpiry', String(Drive.tokenExpiry));
+
+    let expected = '', createdAt = 0;
+    try {
+      const parsed = JSON.parse(rawState || '{}');
+      expected = parsed.s || '';
+      createdAt = Number(parsed.t) || 0;
+    } catch(e){
+      expected = rawState || '';
+      createdAt = Date.now();
+    }
+
+    const tok = p.get('access_token');
+    const returnedState = p.get('state') || '';
+    const stateValid = expected && timingSafeEqual(returnedState, expected) && (Date.now() - createdAt <= STATE_TTL_MS);
+    if (!stateValid || !tok){
+      const msg = !stateValid
+        ? 'Sécurité OAuth : session de redirection expirée ou invalide. Réessayez.'
+        : 'Connexion Google non aboutie.';
+      Drive.setAuthError('invalid_state', msg);
+      showToast(msg, 'error');
+      return false;
+    }
+
+    // Vérifie si le scope Drive est présent dans la réponse de redirection
+    const grantedScope = p.get('scope') || '';
+    if (grantedScope && !grantedScope.split(/\s+/).includes(DRIVE_SCOPE)){
+      const msg = 'Permission Google Drive non accordée — cochez la case Drive lors de la connexion.';
+      Drive.setAuthError('missing_scope', msg);
+      showToast(msg, 'error');
+      return false;
+    }
+
+    const expiresInSec = Number(p.get('expires_in')) || 3600;
+    Drive.accessToken = tok;
+    Drive.tokenExpiry = Date.now() + Math.max(30, expiresInSec - 60) * 1000;
+    lsSet('driveAccessToken', Drive.accessToken);
+    lsSet('driveTokenExpiry', String(Drive.tokenExpiry));
     Drive.signedIn = true;
-    localStorage.setItem('driveSignedIn', '1');
+    lsSet('driveSignedIn', '1');
+    Drive.clearAuthError();
+    Drive.lastSyncError = '';
+    Drive.popupFailedOnce = false;
+    Drive.scheduleTimers();
+
     await Drive.fetchProfile();
-    if (Drive.fileId && !(await Drive.verifyFile(Drive.fileId))) Drive.unlinkFile();
-    updateStorageIndicator();
+    if (Drive.fileId){
+      const check = await Drive.verifyFile(Drive.fileId);
+      if (check.status === 'missing' || check.status === 'trashed'){
+        Drive.setSyncError('Fichier de cave introuvable ou dans la corbeille — utilisez « Changer de cave » pour le re-lier.');
+      } else if (check.status === 'forbidden'){
+        Drive.setSyncError('Accès refusé à cette cave — vérifiez que le fichier est bien partagé avec ce compte.');
+      }
+      // IMPORTANT : sur 'network' ou 'auth', on ne délie JAMAIS le fichier !
+    }
+    updateConnectionUI();
     showToast('Connecté à Google');
     return true;
   }
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+  // Hooks GIS script
+  window.onGisReady = () => {
+    Drive.ensureInit();
+    updateConnectionUI();
+  };
+  window.onGisLoadError = () => {
+    Drive.gisFailed = true;
+    updateConnectionUI();
+  };
+
+  // Retour BFCache Android/iOS : plus de location.reload() brutal qui perdait les formulaires !
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted){
+      Drive.syncFromStorage();
+      updateConnectionUI();
+      if (Drive.signedIn && Drive.fileId && Drive.hasValidToken() && Drive.isOnline()){
+        if (Drive.pendingSyncCount > 0 || (Date.now() - Drive.lastSyncedAt > AUTO_SYNC_INTERVAL_MS)){
+          syncNow(false);
+        }
+      }
+    }
+  });
+
+  // Synchronisation entre plusieurs onglets ouverts
+  window.addEventListener('storage', (e) => {
+    if (!e.key) return;
+    if (e.key === 'bottles'){
+      try {
+        bottles = sanitizeBottleList(e.newValue ? JSON.parse(e.newValue) : []);
+        renderApp();
+      } catch(err){}
+      return;
+    }
+    if (e.key.startsWith('drive')){
+      Drive.syncFromStorage();
+      updateConnectionUI();
+      if (!document.getElementById('helpModal').classList.contains('hidden')) renderHelpDriveSection();
+    }
+  });
+
+  window.addEventListener('online', () => {
+    Drive.reloadGisIfNeeded();
+    Drive.lastSyncError = '';
+    updateConnectionUI();
+    if (Drive.signedIn && Drive.fileId){
+      if (Drive.hasValidToken()){
+        showToast('Connexion retrouvée — synchronisation…');
+        syncNow(false);
+      } else if (Drive.pendingSyncCount > 0){
+        showToast(`Réseau retrouvé — reconnectez Drive pour envoyer ${Drive.pendingSyncCount} modif.`, 'error');
+      }
+    }
+  });
+
+  window.addEventListener('offline', () => {
+    updateConnectionUI();
+    if (Drive.signedIn && Drive.fileId){
+      showToast('Hors ligne — sauvegarde locale active', 'error');
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible'){
+      Drive.syncFromStorage();
+      updateConnectionUI();
+      if (Drive.signedIn && Drive.fileId && Drive.hasValidToken() && Drive.isOnline()){
+        if (Drive.pendingSyncCount > 0 || (Date.now() - Drive.lastSyncedAt > AUTO_SYNC_INTERVAL_MS)){
+          syncNow(false);
+        }
+      }
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    updateConnectionUI();
+  });
 
   async function boot(){
     Drive.init();
     renderCategoryOptions();
     renderDishChips();
     renderPrefChips();
-    document.getElementById('redirectToggle').checked = localStorage.getItem('driveRedirect') === '1';
+    const rt = document.getElementById('redirectToggle');
+    if (rt) rt.checked = isRedirectMode();
     document.getElementById('redirectUriText').textContent = redirectUri();
 
-    const savedKey = localStorage.getItem('gemini_api_key');
+    const savedKey = lsGet('gemini_api_key');
     if (savedKey) document.getElementById('geminiKeyInput').value = savedKey;
-    const savedBackupKey = localStorage.getItem('openrouter_api_key');
+    const savedBackupKey = lsGet('openrouter_api_key');
     if (savedBackupKey) document.getElementById('openrouterKeyInput').value = savedBackupKey;
-    document.getElementById('groqKeyInput').value = localStorage.getItem('groq_api_key') || '';
+    document.getElementById('groqKeyInput').value = lsGet('groq_api_key') || '';
 
-    let raw = null;
-    try { raw = localStorage.getItem('bottles'); } catch(e){}
+    const raw = lsGet('bottles');
     try {
       bottles = sanitizeBottleList(raw ? JSON.parse(raw) : []);
     } catch(e){ bottles = []; }
     bottlesLoaded = true;
-    updateStorageIndicator();
+    updateConnectionUI();
     renderApp();
-    await handleRedirectReturn();
 
-    // Au démarrage, on ne synchronise automatiquement QUE si un jeton est déjà
-    // présent et valide en mémoire/sessionStorage — jamais d'ouverture de
-    // pop-up Google surprise au chargement.
-    if (Drive.signedIn && Drive.fileId && Drive.hasValidToken()){
-      await syncNow(false);
+    const returnedFromRedirect = await handleRedirectReturn();
+
+    // Rafraîchit les durées relatives ("il y a 3 min", "expire dans 8 min")
+    if (statusTickTimer) clearInterval(statusTickTimer);
+    statusTickTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') updateConnectionUI();
+    }, 30000);
+
+    // Au démarrage, on synchronise automatiquement si un jeton est encore valide
+    // (aucune pop-up Google surprise au chargement).
+    if (Drive.signedIn && Drive.fileId && Drive.hasValidToken() && Drive.isOnline()){
+      await syncNow(returnedFromRedirect);
+    } else {
+      updateConnectionUI();
     }
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible'){
-      updateStorageIndicator();
-    }
-  });
+  function connIconSvg(tone){
+    if (tone === 'ok') return `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+    if (tone === 'offline') return `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M8.111 8.111A7 7 0 0118 14m-6 4h.01M6.343 17.657a9 9 0 010-12.728m11.314 0a9 9 0 012.238 9.218"/></svg>`;
+    if (tone === 'danger') return `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`;
+    return `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+  }
 
-  function updateStorageIndicator(){
+  function updateModalConnNotice(id, state){
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!Drive.signedIn || !Drive.fileId || state.code === 'synced' || state.code === 'syncing'){
+      el.classList.add('hidden');
+      return;
+    }
+    const isOff = state.tone === 'offline';
+    const isDanger = state.tone === 'danger';
+    el.style.background = isDanger ? 'rgba(76,19,29,.85)' : (isOff ? 'rgba(62,31,9,.85)' : 'rgba(56,40,14,.85)');
+    el.style.border = `1px solid ${isDanger ? 'rgba(248,113,113,.45)' : (isOff ? 'rgba(251,146,60,.45)' : 'rgba(229,184,105,.45)')}`;
+    el.style.color = '#f2ece2';
+    el.innerHTML = `<strong style="color:${isDanger ? '#fca5a5' : (isOff ? '#fdba74' : '#f3d18d')}">${esc(state.shortLabel)} :</strong> cette action sera enregistrée sur cet appareil puis synchronisée dès que Google Drive sera reconnecté.`;
+    el.classList.remove('hidden');
+  }
+
+  function updateConnectionUI(){
+    const state = Drive.getConnectionState();
+    const bar = document.getElementById('connectionBar');
+    const banner = document.getElementById('connectionAlertBanner');
     const el = document.getElementById('storageIndicator');
     const explain = document.getElementById('storageExplain');
-    if (!el) return;
-    if (Drive.signedIn && Drive.fileId){
-      if (Drive.hasValidToken()){
-        el.innerHTML = `<span><span style="color:#c9a15a">●</span> Cave partagée synchronisée${Drive.email ? ' ('+esc(Drive.email)+')' : ''}</span>`;
-      } else {
-        el.innerHTML = `<span><span style="color:#c9a15a">●</span> Sync Google en pause${Drive.email ? ' ('+esc(Drive.email)+')' : ''}</span>` +
-          `<button type="button" onclick="reconnectDrive()" class="underline font-medium" style="color:var(--gold)">Reconnecter</button>`;
+    const badge = document.getElementById('helpStatusBadge');
+    const themeMeta = document.getElementById('themeColorMeta');
+
+    // 1. Couleurs par état
+    const palettes = {
+      ok:      { bg:'rgba(20,38,29,0.94)', border:'rgba(94,194,140,0.32)', dot:'#5ec28c', text:'#e5f4ec', sub:'#9cc7ae', theme:'#14100c', pulse:false },
+      syncing: { bg:'rgba(40,31,15,0.94)', border:'rgba(229,184,105,0.42)', dot:'#e5b869', text:'#f5e7ca', sub:'#c8b08a', theme:'#14100c', pulse:false },
+      warn:    { bg:'rgba(56,39,13,0.96)', border:'rgba(229,184,105,0.58)', dot:'#f0b95b', text:'#fdf0d5', sub:'#e2c693', theme:'#2c1e09', pulse:true },
+      offline: { bg:'rgba(62,31,9,0.97)',  border:'rgba(251,146,60,0.65)',  dot:'#fb923c', text:'#ffedd5', sub:'#fdba74', theme:'#331a08', pulse:true },
+      danger:  { bg:'rgba(76,18,28,0.98)', border:'rgba(248,113,113,0.72)', dot:'#f87171', text:'#fef2f2', sub:'#fca5a5', theme:'#3c0f17', pulse:true },
+      local:   { bg:'rgba(30,24,19,0.94)', border:'rgba(201,161,90,0.28)',  dot:'#a89a8d', text:'#e8dfd3', sub:'#a89a8d', theme:'#14100c', pulse:false }
+    };
+    const p = palettes[state.tone] || palettes.local;
+
+    // 2. Barre sticky persistante tout en haut de l'écran (Android safe-area)
+    if (bar){
+      bar.style.background = p.bg;
+      bar.style.borderColor = p.border;
+      bar.style.color = p.text;
+
+      const pendingPill = state.pendingCount > 0
+        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0" style="background:rgba(248,113,113,0.22);border:1px solid rgba(248,113,113,0.55);color:#fecaca">${state.pendingCount} en attente</span>`
+        : '';
+
+      let actionHtml = '';
+      if (state.code === 'expired' || state.code === 'expiring'){
+        const btnLabel = authInProgress ? 'Connexion…' : (state.code === 'expiring' ? 'Prolonger' : 'Reconnecter');
+        actionHtml = `<button type="button" onclick="reconnectDrive()" ${authInProgress ? 'disabled' : ''} class="conn-btn px-3.5 py-1.5 rounded-full text-[12.5px] font-bold shrink-0 shadow" style="background:var(--gold);color:#14100c;opacity:${authInProgress ? '.7' : '1'}">${btnLabel}</button>`;
+      } else if (state.code === 'offline'){
+        actionHtml = `<button type="button" onclick="syncNow(true)" class="conn-btn px-3 py-1.5 rounded-full text-[12px] font-semibold shrink-0" style="background:rgba(251,146,60,0.22);border:1px solid rgba(251,146,60,0.65);color:#ffedd5">Réessayer</button>`;
+      } else if (state.code === 'error' || state.code === 'pending'){
+        actionHtml = `<button type="button" onclick="syncNow(true)" class="conn-btn px-3 py-1.5 rounded-full text-[12px] font-bold shrink-0" style="background:var(--gold);color:#14100c">Synchroniser</button>`;
+      } else if (state.code === 'nofile'){
+        actionHtml = `<button type="button" onclick="openHelpModal()" class="conn-btn px-3 py-1.5 rounded-full text-[12px] font-bold shrink-0" style="background:var(--gold);color:#14100c">Lier une cave</button>`;
+      } else if (state.code === 'local'){
+        actionHtml = `<button type="button" onclick="connectDrive()" ${authInProgress ? 'disabled' : ''} class="conn-btn px-3 py-1.5 rounded-full text-[12px] font-semibold shrink-0" style="border:1px solid rgba(201,161,90,0.5);color:var(--gold)">${authInProgress ? 'Connexion…' : 'Connecter'}</button>`;
+      } else if (state.code === 'synced'){
+        actionHtml = `<button type="button" onclick="syncNow(true)" aria-label="Synchroniser maintenant" title="Synchroniser maintenant" class="conn-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:rgba(94,194,140,0.14);border:1px solid rgba(94,194,140,0.32);color:#9be2ba">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>`;
       }
-      if (explain) explain.textContent = "Votre cave est enregistrée dans un fichier Google Drive que vous pouvez partager avec une autre personne. Chacun retrouve et modifie la même liste depuis son propre compte Google.";
-    } else if (Drive.signedIn){
-      el.innerHTML = '<span><span style="color:#c9a15a">●</span> Connecté à Google — aucune cave liée</span>';
-      if (explain) explain.textContent = "Vous êtes connecté à Google mais aucune cave partagée n'est encore liée. Créez-en une, ou rejoignez celle que quelqu'un vous a partagée.";
-    } else {
-      el.innerHTML = '<span><span style="color:#a89a8d">●</span> Sauvegardé sur cet appareil uniquement</span>';
-      if (explain) explain.textContent = "Votre cave est enregistrée uniquement dans ce navigateur. Connectez Google Drive (bouton ci-dessous) pour la partager entre plusieurs comptes, ou exportez/importez une sauvegarde manuellement.";
+
+      const dotHtml = state.code === 'syncing'
+        ? `<span class="loader" style="width:12px;height:12px;border-width:2px;flex-shrink:0"></span>`
+        : `<span class="conn-dot${p.pulse ? ' conn-dot--pulse' : ''}" style="background:${p.dot};color:${p.dot}"></span>`;
+
+      bar.innerHTML = `
+        <div class="max-w-3xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2.5">
+          <button type="button" onclick="openHelpModal()" class="min-w-0 flex items-center gap-2.5 text-left flex-1">
+            ${dotHtml}
+            <div class="min-w-0 leading-tight">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[12.5px] font-bold tracking-wide truncate">${esc(state.shortLabel)}</span>
+                ${pendingPill}
+              </div>
+              <p class="text-[11px] truncate mt-0.5" style="color:${p.sub}">${esc(state.code === 'synced' && Drive.email ? Drive.email : state.detail)}</p>
+            </div>
+          </button>
+          ${actionHtml}
+        </div>`;
     }
+
+    // 3. Teinte barre d'état Android Chrome
+    if (themeMeta) themeMeta.setAttribute('content', p.theme);
+
+    // 4. Pastille d'alerte sur l'icône Options du header
+    if (badge){
+      if (state.code === 'synced' || state.code === 'unconfigured' || state.code === 'local'){
+        badge.classList.add('hidden');
+      } else {
+        badge.style.background = p.dot;
+        badge.classList.remove('hidden');
+      }
+    }
+
+    // 5. Bandeau d'alerte pleine largeur (masqué dès que tout est synchronisé)
+    if (banner){
+      if (!state.showBanner){
+        banner.classList.add('hidden');
+      } else {
+        banner.style.background = p.bg;
+        banner.style.border = `1px solid ${p.border}`;
+        banner.style.borderLeft = `4px solid ${p.dot}`;
+        banner.style.color = p.text;
+
+        const pendingLine = state.pendingCount > 0
+          ? `<p class="mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold px-2.5 py-1 rounded-lg" style="background:rgba(0,0,0,0.28);color:${p.sub}"><span>●</span> ${state.pendingCount} modification${state.pendingCount > 1 ? 's' : ''} en attente de sauvegarde Drive</p>`
+          : '';
+        const lastSyncLine = Drive.lastSyncedAt
+          ? `<p class="text-[11.5px] mt-2" style="color:${p.sub}">Dernière synchro réussie : ${esc(formatRelativeTime(Drive.lastSyncedAt))}</p>`
+          : '';
+
+        let ctas = '';
+        if (state.code === 'expired' || state.code === 'expiring'){
+          const mainLabel = authInProgress
+            ? 'Connexion en cours…'
+            : (state.code === 'expiring' ? 'Prolonger la session Google' : 'Reconnecter Google Drive');
+          ctas += `<button type="button" onclick="reconnectDrive()" ${authInProgress ? 'disabled' : ''} class="conn-banner-btn flex-1 rounded-xl px-4 py-2.5 text-[14px] font-bold shadow-lg" style="background:var(--gold);color:#14100c;opacity:${authInProgress ? '.7' : '1'}">${mainLabel}</button>`;
+          if (!isRedirectMode() && (Drive.popupFailedOnce || (Drive.lastAuthError && Drive.lastAuthError.type === 'popup_failed_to_open'))){
+            ctas += `<button type="button" onclick="setRedirectMode(true)" class="conn-banner-btn rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold" style="background:rgba(255,255,255,0.08);border:1px solid ${p.border};color:${p.text}">Mode redirection</button>`;
+          }
+        } else if (state.code === 'offline' || state.code === 'error' || state.code === 'pending'){
+          ctas += `<button type="button" onclick="syncNow(true)" class="conn-banner-btn flex-1 rounded-xl px-4 py-2.5 text-[14px] font-bold" style="background:var(--gold);color:#14100c">Réessayer la synchronisation</button>`;
+        } else if (state.code === 'nofile'){
+          ctas += `<button type="button" onclick="openHelpModal()" class="conn-banner-btn flex-1 rounded-xl px-4 py-2.5 text-[14px] font-bold" style="background:var(--gold);color:#14100c">Créer ou rejoindre une cave</button>`;
+        }
+        ctas += `<button type="button" onclick="openHelpModal()" class="conn-banner-btn rounded-xl px-3.5 py-2.5 text-[13px] font-medium" style="background:rgba(0,0,0,0.22);border:1px solid ${p.border};color:${p.text}">Options</button>`;
+
+        banner.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="mt-0.5" style="color:${p.dot}">${connIconSvg(state.tone)}</div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[14.5px] font-bold leading-snug">${esc(state.bannerTitle || state.label)}</p>
+              <p class="text-[12.5px] leading-relaxed mt-1" style="color:${p.text};opacity:.9">${esc(state.bannerBody || state.detail)}</p>
+              ${pendingLine}
+              ${lastSyncLine}
+              <div class="flex flex-wrap gap-2 mt-3">${ctas}</div>
+            </div>
+          </div>`;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    // 6. Sous-titre discret dans l'en-tête
+    if (el){
+      if (Drive.signedIn && Drive.fileId){
+        const metaParts = [];
+        if (Drive.fileName) metaParts.push(esc(Drive.fileName));
+        if (Drive.email) metaParts.push(esc(Drive.email));
+        if (state.code === 'synced' && Drive.getTokenRemainingMs() > 0){
+          metaParts.push(`session : ~${formatRemainingMinutes(Drive.getTokenRemainingMs())}`);
+        }
+        el.innerHTML = `<span style="color:${p.dot}">●</span> <span>${metaParts.join(' · ') || 'Cave partagée'}</span>`;
+      } else if (Drive.signedIn){
+        el.innerHTML = `<span style="color:${p.dot}">●</span> <span>Compte : ${esc(Drive.email || 'Google')}</span>`;
+      } else {
+        el.innerHTML = `<span style="color:${p.dot}">●</span> <span>Sauvegardé sur cet appareil uniquement</span>`;
+      }
+    }
+
+    if (explain){
+      if (Drive.signedIn && Drive.fileId){
+        explain.textContent = "Votre cave est enregistrée dans un fichier Google Drive partagé. La session navigateur expire toutes les ~1 h par sécurité Google : la barre en haut vous prévient 10 min avant et reste rouge tant que la reconnexion n'est pas faite.";
+      } else if (Drive.signedIn){
+        explain.textContent = "Vous êtes connecté à Google mais aucune cave partagée n'est encore liée. Créez-en une ou rejoignez celle déjà partagée.";
+      } else {
+        explain.textContent = "Votre cave est enregistrée uniquement dans ce navigateur. Connectez Google Drive ci-dessous pour la partager et la sécuriser, ou exportez une sauvegarde JSON manuellement.";
+      }
+    }
+
+    // 7. Rappels dans les modales ouvertes
+    updateModalConnNotice('bottleModalConnNotice', state);
+    updateModalConnNotice('quickRemoveConnNotice', state);
+
+    // 8. Rafraîchit le tableau de bord Drive si la modale Options est ouverte
+    const helpModal = document.getElementById('helpModal');
+    if (helpModal && !helpModal.classList.contains('hidden')) renderHelpDriveSection();
   }
 
-  let syncInFlight = false;
-  let syncQueued = false;
+  // Rétrocompatibilité interne éventuelle
+  function updateStorageIndicator(){ updateConnectionUI(); }
 
   function setSyncingIndicator(active){
-    const el = document.getElementById('storageIndicator');
-    if (!el) return;
-    if (active){
-      el.innerHTML = '<span><span class="loader" style="width:9px;height:9px;display:inline-block;vertical-align:-1px;margin-right:6px"></span> Synchronisation…</span>';
-    } else {
-      updateStorageIndicator();
-    }
+    updateConnectionUI();
   }
 
   async function performDriveSync(opts){
     opts = opts || {};
-    if (!Drive.signedIn || !Drive.fileId){ updateStorageIndicator(); return false; }
-    if (syncInFlight){ syncQueued = true; return false; }
+    if (!Drive.signedIn || !Drive.fileId){ updateConnectionUI(); return false; }
+    if (syncInFlight){
+      syncQueued = true;
+      syncQueuedOpts = {
+        interactive: syncQueuedOpts.interactive || !!opts.interactive,
+        notify: syncQueuedOpts.notify || !!opts.notify
+      };
+      return false;
+    }
+    if (!Drive.isOnline()){
+      updateConnectionUI();
+      if (opts.notify) showToast('Hors ligne — sauvegardé sur cet appareil', 'error');
+      return false;
+    }
+
     syncInFlight = true;
-    setSyncingIndicator(true);
+    updateConnectionUI();
     let success = false;
     try {
       const ok = await Drive.ensureToken(!!opts.interactive);
       if (!ok){
         if (opts.notify && opts.interactive) showToast('Connexion Google requise', 'error');
-        else if (opts.notify && !opts.interactive) showToast('Sauvegardé en local — cliquez « Reconnecter » pour synchroniser');
+        else if (opts.notify) showToast('Sauvegardé en local — cliquez « Reconnecter » pour synchroniser', 'error');
       } else {
         const pullResult = await Drive.pull();
         if (!pullResult.ok){
           // CRITIQUE : on ne pousse JAMAIS si la lecture distante a échoué,
           // pour éviter d'écraser les modifications de l'autre compte.
+          if (pullResult.reason !== 'auth'){
+            Drive.setSyncError(pullResult.message || 'Google Drive illisible');
+          }
           if (opts.notify){
             showToast(
               pullResult.reason === 'auth'
                 ? 'Session Google expirée — cliquez « Reconnecter »'
-                : 'Google Drive illisible — sauvegardé en local (distant préservé)',
+                : (pullResult.message || 'Google Drive illisible — distant préservé'),
               'error'
             );
           }
         } else {
-          bottles = mergeBottles(bottles, pullResult.data.bottles);
-          persistLocal();
-          renderApp();
-          success = await Drive.push({ bottles });
-          if (!success && opts.notify) showToast('Google Drive indisponible — sauvegardé sur cet appareil', 'error');
-          else if (success && opts.notify) showToast('Cave synchronisée');
+          const remoteSig = caveSignature(pullResult.data.bottles);
+          const localSigBefore = caveSignature(bottles);
+          const merged = mergeBottles(bottles, pullResult.data.bottles);
+          const mergedSig = caveSignature(merged);
+          bottles = merged;
+          if (mergedSig !== localSigBefore){
+            persistLocal();
+            renderApp();
+          }
+
+          if (mergedSig !== remoteSig){
+            const pushResult = await Drive.push({ bottles });
+            if (pushResult.ok){
+              Drive.markSynced();
+              success = true;
+              if (opts.notify) showToast('Cave synchronisée');
+            } else {
+              if (pushResult.reason !== 'auth'){
+                Drive.setSyncError(pushResult.message || "Échec de l'envoi Drive");
+              }
+              if (opts.notify){
+                showToast(pushResult.message || 'Envoi Drive impossible — conservé en local', 'error');
+              }
+            }
+          } else {
+            // Identique à la version distante : pas d'écriture inutile !
+            Drive.markSynced();
+            success = true;
+            if (opts.notify) showToast('Cave déjà à jour');
+          }
         }
       }
     } catch(e){
       console.error(e);
+      Drive.setSyncError('Erreur interne de synchronisation');
       if (opts.notify) showToast('Synchronisation impossible', 'error');
     } finally {
       syncInFlight = false;
-      setSyncingIndicator(false);
-      if (syncQueued){ syncQueued = false; performDriveSync({ interactive:false, notify:false }); }
+      updateConnectionUI();
+      if (syncQueued){
+        const nextOpts = { ...syncQueuedOpts };
+        syncQueued = false;
+        syncQueuedOpts = { interactive: false, notify: false };
+        performDriveSync(nextOpts);
+      }
     }
     return success;
   }
 
   async function saveData(){
     persistLocal();
+    Drive.markPendingChange();
     renderApp();
     performDriveSync({ interactive:false, notify:true });
   }
@@ -1263,37 +2158,56 @@
     await performDriveSync({ interactive: !!manual, notify: !!manual });
   }
 
-  function reconnectDrive(){
+  function reconnectDrive(forceSelectAccount){
     if (location.protocol === 'file:'){
       showToast('Hébergez cette page en https pour activer Drive', 'error');
       return;
     }
     if (!DRIVE_CONFIGURED){
-      showToast('Configurez d\'abord votre Client ID Google', 'error');
+      showToast("Configurez d'abord votre Client ID Google", 'error');
       return;
     }
-    // Appel synchrone directement dans le clic utilisateur (essentiel sur Safari/iOS).
-    Drive.requestToken(Drive.email ? '' : 'consent')
+    if (!Drive.isOnline()){
+      showToast('Pas de connexion internet — réessayez dès que vous captez', 'error');
+      updateConnectionUI();
+      return;
+    }
+    if (!isRedirectMode() && !Drive.ensureInit()){
+      Drive.reloadGisIfNeeded();
+      showToast('Service Google en cours de chargement — réessayez dans 2 s', 'error');
+      return;
+    }
+    // Appel synchrone directement dans le clic utilisateur (obligatoire Android/iOS).
+    const promptMode = forceSelectAccount ? 'select_account' : (Drive.email ? '' : 'select_account');
+    Drive.requestToken(promptMode, forceSelectAccount ? 'switch' : 'reconnect')
       .then(async () => {
         Drive.signedIn = true;
-        localStorage.setItem('driveSignedIn', '1');
-        if (!Drive.email) await Drive.fetchProfile();
+        lsSet('driveSignedIn', '1');
+        if (!Drive.email || forceSelectAccount) await Drive.fetchProfile();
         if (Drive.fileId){
-          const stillValid = await Drive.verifyFile(Drive.fileId);
-          if (!stillValid) Drive.unlinkFile();
+          const check = await Drive.verifyFile(Drive.fileId);
+          if (check.status === 'missing' || check.status === 'trashed'){
+            Drive.setSyncError('Fichier de cave introuvable ou dans la corbeille — utilisez « Changer de cave ».');
+          } else if (check.status === 'forbidden'){
+            Drive.setSyncError('Accès refusé à cette cave pour ce compte Google.');
+          }
+          // Ne JAMAIS délier sur 'network' ou 'auth' !
         }
-        if (Drive.fileId) await syncNow(true);
-        else updateStorageIndicator();
-        renderHelpDriveSection();
+        if (Drive.fileId && !Drive.lastSyncError) await syncNow(true);
+        else updateConnectionUI();
       })
       .catch((err) => {
         console.warn('Reconnexion Google annulée ou bloquée', err);
         if (err && err.type === 'popup_failed_to_open'){
-          showToast('Fenêtre Google bloquée — autorisez les pop-ups ou ouvrez dans Safari', 'error');
+          showToast('Fenêtre Google bloquée — activez le mode redirection', 'error');
+        } else if (err && err.type === 'missing_scope'){
+          showToast(err.message, 'error');
+        } else if (err && err.type === 'popup_closed'){
+          showToast('Connexion annulée');
         } else {
-          showToast('Reconnexion Google annulée', 'error');
+          showToast((err && err.message) || 'Reconnexion Google annulée', 'error');
         }
-        updateStorageIndicator();
+        updateConnectionUI();
       });
   }
 
@@ -1303,64 +2217,75 @@
       return;
     }
     if (!DRIVE_CONFIGURED){
-      showToast('Configurez d\'abord votre Client ID Google (voir le guide)', 'error');
+      showToast("Configurez d'abord votre Client ID Google (voir le guide)", 'error');
       return;
     }
-    if (localStorage.getItem('driveRedirect') !== '1' && !Drive.ensureInit()){
-      showToast('Service Google indisponible pour le moment', 'error');
+    if (!Drive.isOnline()){
+      showToast('Pas de connexion internet', 'error');
       return;
     }
-    // Appel synchrone dans le clic utilisateur.
-    Drive.requestToken('consent')
+    if (!isRedirectMode() && !Drive.ensureInit()){
+      Drive.reloadGisIfNeeded();
+      showToast('Service Google en cours de chargement — réessayez dans 2 s', 'error');
+      return;
+    }
+    Drive.requestToken('consent', 'connect')
       .then(async () => {
         Drive.signedIn = true;
-        localStorage.setItem('driveSignedIn', '1');
+        lsSet('driveSignedIn', '1');
         await Drive.fetchProfile();
         if (Drive.fileId){
-          const stillValid = await Drive.verifyFile(Drive.fileId);
-          if (!stillValid) Drive.unlinkFile();
+          const check = await Drive.verifyFile(Drive.fileId);
+          if (check.status === 'missing' || check.status === 'trashed'){
+            Drive.setSyncError('Fichier de cave introuvable ou dans la corbeille.');
+          }
         }
-        if (Drive.fileId){
+        if (Drive.fileId && !Drive.lastSyncError){
           await syncNow(true);
         } else {
-          updateStorageIndicator();
+          updateConnectionUI();
         }
-        renderHelpDriveSection();
       })
       .catch((err) => {
         console.warn('Connexion Google annulée ou bloquée', err);
         if (err && err.type === 'popup_failed_to_open'){
-          showToast('Fenêtre Google bloquée — autorisez les pop-ups ou ouvrez dans Safari', 'error');
+          showToast('Fenêtre Google bloquée — activez le mode redirection', 'error');
+        } else if (err && err.type === 'missing_scope'){
+          showToast(err.message, 'error');
         } else {
           showToast('Connexion Google annulée', 'error');
         }
+        updateConnectionUI();
       });
   }
 
   function disconnectDrive(){
-    if (!confirm('Se déconnecter de Google Drive ? Vos bouteilles restent sur cet appareil mais ne seront plus synchronisées.')) return;
+    const extra = Drive.pendingSyncCount > 0
+      ? `
+
+Attention : ${Drive.pendingSyncCount} modification(s) locale(s) non envoyée(s) resteront uniquement sur cet appareil.`
+      : '';
+    if (!confirm('Se déconnecter de Google Drive ? Vos bouteilles restent sur cet appareil mais ne seront plus synchronisées.' + extra)) return;
     Drive.disconnect();
-    updateStorageIndicator();
-    renderHelpDriveSection();
-    showToast('Déconnecté de Google Drive');
+    updateConnectionUI();
+    showToast('Déconnecté de Google Drive (jeton révoqué)');
   }
 
   function unlinkDriveFile(){
     if (!confirm('Se délier de cette cave partagée ? Vous resterez connecté à Google mais devrez recréer ou rejoindre une cave.')) return;
     Drive.unlinkFile();
-    updateStorageIndicator();
-    renderHelpDriveSection();
+    updateConnectionUI();
   }
 
   async function createSharedCave(){
     const ok = await Drive.ensureToken(true);
     if (!ok){ showToast('Connexion Google requise', 'error'); return; }
     try {
-      const fileId = await Drive.createFile({ bottles });
-      Drive.fileId = fileId;
-      localStorage.setItem('driveFileId', fileId);
+      const created = await Drive.createFile({ bottles });
+      Drive.setFile(created.id, created.name);
+      Drive.markSynced();
       await syncNow(true);
-      renderHelpDriveSection();
+      updateConnectionUI();
       showToast('Cave créée sur Google Drive — partagez-la ci-dessous');
     } catch(e){
       console.error(e);
@@ -1382,8 +2307,6 @@
       showToast('Clé API Google Picker non configurée (voir le guide)', 'error');
       return;
     }
-    // IMPORTANT : obtenir le jeton AVANT tout await (sinon Safari/iOS bloque
-    // la pop-up OAuth car le geste utilisateur est perdu après un await).
     const ok = await Drive.ensureToken(true);
     if (!ok){ showToast('Connexion Google requise', 'error'); return; }
     const loaded = await loadPicker();
@@ -1403,10 +2326,9 @@
       .setCallback(async (data) => {
         if (data.action === google.picker.Action.PICKED){
           const file = data.docs[0];
-          Drive.fileId = file.id;
-          localStorage.setItem('driveFileId', file.id);
+          Drive.setFile(file.id, file.name || DRIVE_FILENAME);
           await syncNow(true);
-          renderHelpDriveSection();
+          updateConnectionUI();
         }
       })
       .build();
@@ -1432,14 +2354,19 @@
 
     const ok = await Drive.ensureToken(true);
     if (!ok){ showToast('Connexion Google requise', 'error'); return; }
-    const valid = await Drive.verifyFile(fileId);
-    if (!valid){ showToast('Fichier introuvable — vérifiez le lien ou que le fichier est bien partagé avec ce compte', 'error'); return; }
+    const check = await Drive.verifyFile(fileId);
+    if (check.status !== 'ok'){
+      const msg = check.status === 'network'
+        ? 'Réseau indisponible — réessayez dans un instant'
+        : 'Fichier introuvable ou non partagé avec ce compte';
+      showToast(msg, 'error');
+      return;
+    }
 
-    Drive.fileId = fileId;
-    localStorage.setItem('driveFileId', fileId);
+    Drive.setFile(fileId, check.name || DRIVE_FILENAME);
     input.value = '';
     await syncNow(true);
-    renderHelpDriveSection();
+    updateConnectionUI();
   }
 
   function renderHelpDriveSection(){
@@ -1457,16 +2384,19 @@
       </div>`;
       return;
     }
-    const pwaTip = Drive.isStandalonePWA()
-      ? `<p class="text-[11px] mt-2 leading-relaxed" style="color:var(--muted)">💡 En mode « écran d'accueil », si la fenêtre Google ne revient pas sur l'appli, ouvrez l'adresse directement dans Safari.</p>`
-      : '';
+    const mobileTip = isAndroidUA()
+      ? `<p class="text-[11px] mt-2.5 leading-relaxed" style="color:var(--muted)">💡 Sur Android : si la pop-up Google se bloque ou se ferme mal, cochez « Connexion Google par redirection » en haut de cette fenêtre. Pour éviter des écrans de consentement répétés, vérifiez dans Google Cloud Console que l'application OAuth est publiée en « En production ».</p>`
+      : (Drive.isStandalonePWA()
+        ? `<p class="text-[11px] mt-2.5 leading-relaxed" style="color:var(--muted)">💡 En mode « écran d'accueil », si la fenêtre Google ne revient pas sur l'appli, ouvrez l'adresse directement dans le navigateur ou activez la redirection.</p>`
+        : '');
+
     if (!Drive.signedIn){
       el.innerHTML = `
-        <button onclick="connectDrive()" class="w-full flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-[14px] font-medium" style="background:var(--gold);color:var(--bg-950)">
+        <button onclick="connectDrive()" class="conn-banner-btn w-full flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-[14px] font-bold" style="background:var(--gold);color:var(--bg-950)">
           Connecter Google Drive
         </button>
         <p class="text-[11.5px] mt-1.5" style="color:var(--muted)">Gratuit — vous pourrez ensuite créer votre cave ou rejoindre celle de votre conjointe.</p>
-        ${pwaTip}
+        ${mobileTip}
       `;
       return;
     }
@@ -1477,8 +2407,8 @@
           <p class="text-[12px] mt-0.5" style="color:var(--muted)">Aucune cave partagée liée pour l'instant.</p>
         </div>
         <div class="flex flex-col gap-2">
-          <button onclick="createSharedCave()" class="w-full rounded-xl px-4 py-3 text-[14px] font-medium" style="background:var(--gold);color:var(--bg-950)">Créer une nouvelle cave partagée</button>
-          <button onclick="joinSharedCave()" class="w-full rounded-xl px-4 py-3 text-[14px] font-medium" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">Rejoindre une cave qu'on m'a partagée</button>
+          <button onclick="createSharedCave()" class="conn-banner-btn w-full rounded-xl px-4 py-3 text-[14px] font-bold" style="background:var(--gold);color:var(--bg-950)">Créer une nouvelle cave partagée</button>
+          <button onclick="joinSharedCave()" class="conn-banner-btn w-full rounded-xl px-4 py-3 text-[14px] font-medium" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">Rejoindre une cave qu'on m'a partagée</button>
         </div>
         <div class="mt-3 pt-3" style="border-top:1px solid var(--line)">
           <p class="text-[11.5px] mb-1.5" style="color:var(--muted)">Le sélecteur ne trouve pas le fichier ? Collez son lien Drive (ou son identifiant) :</p>
@@ -1487,30 +2417,59 @@
             <button onclick="joinSharedCaveManual()" class="rounded-xl px-3 py-2 text-[13px] font-medium" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">Rejoindre</button>
           </div>
         </div>
-        ${pwaTip}
+        ${mobileTip}
       `;
       return;
     }
+
+    const st = Drive.getConnectionState();
+    const toneColor = st.tone === 'ok' ? '#5ec28c' : (st.tone === 'danger' ? '#f87171' : (st.tone === 'offline' ? '#fb923c' : '#e5b869'));
     const tokenOk = Drive.hasValidToken();
+    const remStr = tokenOk ? formatRemainingMinutes(Drive.getTokenRemainingMs()) : 'expirée';
+    const syncStr = Drive.lastSyncedAt ? formatRelativeTime(Drive.lastSyncedAt) : 'jamais';
+
     el.innerHTML = `
-      <div class="flex items-center justify-between rounded-xl px-4 py-3 mb-2" style="background:var(--bg-950);border:1px solid var(--line)">
-        <div class="min-w-0">
-          <p class="text-[14px] font-medium">Cave partagée liée</p>
-          <p class="text-[12px] truncate" style="color:var(--muted)">${esc(Drive.email || '')}${tokenOk ? '' : ' — session expirée'}</p>
+      <div class="rounded-xl px-4 py-3.5 mb-2.5" style="background:var(--bg-950);border:1px solid ${toneColor}66">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[14px] font-bold flex items-center gap-2">
+              <span class="conn-dot${st.tone === 'danger' || st.tone === 'offline' ? ' conn-dot--pulse' : ''}" style="background:${toneColor};color:${toneColor}"></span>
+              <span class="truncate">${esc(st.label)}</span>
+            </p>
+            <p class="text-[12px] truncate mt-1" style="color:var(--muted)">Compte : ${esc(Drive.email || 'Google')}</p>
+            <p class="text-[12px] truncate" style="color:var(--muted)">Fichier : ${esc(Drive.fileName || Drive.fileId)}</p>
+          </div>
         </div>
-        <span style="color:${tokenOk ? '#7fbf9c' : '#c9a15a'}">●</span>
+        <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 text-[11px]" style="border-top:1px solid var(--line)">
+          <div>
+            <span class="block" style="color:var(--muted)">Session</span>
+            <span class="font-semibold" style="color:${tokenOk ? '#9be2ba' : '#fca5a5'}">${esc(remStr)}</span>
+          </div>
+          <div>
+            <span class="block" style="color:var(--muted)">Dernière sync</span>
+            <span class="font-semibold" style="color:var(--cream)">${esc(syncStr)}</span>
+          </div>
+          <div>
+            <span class="block" style="color:var(--muted)">En attente</span>
+            <span class="font-semibold" style="color:${st.pendingCount > 0 ? '#fca5a5' : 'var(--cream)'}">${st.pendingCount}</span>
+          </div>
+        </div>
+        ${st.tone === 'danger' || st.tone === 'offline' ? `<p class="text-[11.5px] mt-2 leading-snug" style="color:${toneColor}">${esc(st.detail)}</p>` : ''}
       </div>
-      ${tokenOk ? '' : `<button onclick="reconnectDrive()" class="w-full mb-2 rounded-xl px-4 py-2.5 text-[13.5px] font-medium" style="background:var(--gold);color:var(--bg-950)">Reconnecter & synchroniser</button>`}
+      ${(!tokenOk || st.code === 'expiring') ? `<button onclick="reconnectDrive()" class="conn-banner-btn w-full mb-2 rounded-xl px-4 py-2.5 text-[13.5px] font-bold" style="background:var(--gold);color:var(--bg-950)">${st.code === 'expiring' ? 'Prolonger la session & synchroniser' : 'Reconnecter & synchroniser'}</button>` : ''}
       <div class="flex gap-2 mb-2">
         <input type="email" id="shareEmailInput" placeholder="email de votre conjointe" class="flex-1 rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">
-        <button onclick="shareDriveFile()" class="rounded-xl px-3 py-2 text-[13px] font-medium" style="background:var(--gold);color:var(--bg-950)">Partager</button>
+        <button onclick="shareDriveFile()" class="rounded-xl px-3 py-2 text-[13px] font-semibold" style="background:var(--gold);color:var(--bg-950)">Partager</button>
       </div>
-      <div class="flex gap-2">
-        <button onclick="syncNow(true)" class="flex-1 rounded-xl px-3 py-2 text-[13px] font-medium" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">Synchroniser</button>
-        <button onclick="unlinkDriveFile()" class="rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--muted)">Changer de cave</button>
-        <button onclick="disconnectDrive()" class="rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid rgba(159,45,63,.4);color:#e08a97">Déconnecter</button>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button onclick="syncNow(true)" class="conn-btn rounded-xl px-3 py-2 text-[13px] font-medium" style="background:var(--bg-950);border:1px solid var(--line);color:var(--cream)">↻ Synchroniser</button>
+        <button onclick="reconnectDrive(true)" class="conn-btn rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--muted)">Changer de compte</button>
       </div>
-      ${pwaTip}
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="unlinkDriveFile()" class="conn-btn rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid var(--line);color:var(--muted)">Changer de cave</button>
+        <button onclick="disconnectDrive()" class="conn-btn rounded-xl px-3 py-2 text-[13px]" style="background:var(--bg-950);border:1px solid rgba(248,113,113,.45);color:#fca5a5">Déconnecter</button>
+      </div>
+      ${mobileTip}
     `;
   }
 
@@ -2132,6 +3091,7 @@ Réponds UNIQUEMENT en JSON strict :
       renderScoreInputs({});
     }
     updateRetryButtonVisibility();
+    updateModalConnNotice('bottleModalConnNotice', Drive.getConnectionState());
   }
 
   function closeModal(){
@@ -2151,6 +3111,7 @@ Réponds UNIQUEMENT en JSON strict :
     document.getElementById('quickRemovePhotoInput').value = '';
     document.getElementById('quickRemoveFeedback').textContent = 'Prenez une photo nette de l\'étiquette.';
     document.getElementById('quickRemoveResult').innerHTML = '';
+    updateModalConnNotice('quickRemoveConnNotice', Drive.getConnectionState());
   }
   function closeQuickRemoveModal(){
     quickRemoveSession++;
@@ -2323,7 +3284,10 @@ Réponds UNIQUEMENT en JSON strict :
       batchEnrichRunning = false;
     }
 
-    if (updated > 0) await performDriveSync({ interactive:false, notify:false });
+    if (updated > 0){
+      Drive.markPendingChange();
+      await performDriveSync({ interactive:false, notify:false });
+    }
 
     let summary = `${updated} bouteille(s) mise(s) à jour`;
     if (unchanged) summary += `, ${unchanged} sans nouvelle info`;
